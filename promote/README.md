@@ -6,7 +6,29 @@
 
 旧URL（GitHub Pages の `kotani002.github.io/IdolMaster_DB/promote/`、Cloudflare Workers の `imas-presen-songs.283production-staff.workers.dev`）で開くと、新URLへ自動で移動します。
 
-## できること
+## ページ
+
+| URL | ページ |
+|---|---|
+| `/` | トップ（入口）。「布教シートを作る」「履修ガチャを引く」へ分ける（`index.html`） |
+| `/sheet` | 布教シート（エディタ。`sheet.html`。以前はトップページだった） |
+| `/view#…` | 共有ページ（共有URLで開く。`view.html`） |
+| `/gacha` | 履修ガチャ（`gacha.html`） |
+
+## 履修ガチャ（/gacha）
+
+- 知らないブランドの曲を1曲ずつ引いて、その場でお試し視聴（Apple Music・約30秒）できます。候補は試聴できる曲（`data/previews.json`）だけです。
+- 条件は「ブランド」→「どんな曲？」（おまかせ／ライブ定番（全体曲）／ユニットの色が出る曲／アイドルのソロ）→「ユニット」（ユニット曲のとき）→「雰囲気」（属性。付いている曲があるものだけ）。
+- 曲ごとの方向性（`data/song_tags.json`）：
+  - 形式（全体曲・ユニット曲・ソロ曲）とユニット名：書いていなければ曲のデータから自動で決まります（全体曲タグ → 全体、歌唱者1人 → ソロ、ユニット名あり → ユニット）。
+  - 属性：`attrs` の候補（かっこいい・かわいい・メロい・おしゃれ・盛り上がる・エモい・しっとり・爽やか・元気・ダーク）から1曲最大5つ。候補の言葉は `attrs` を書き換えれば変えられます。
+  - 形：`{ "attrs": [...], "songs": { "ブランド:曲ID": { "form": "whole|unit|solo", "units": [...], "attrs": [...] } } }`
+- **方向性の編集（管理者用）**：`/gacha?edit=1` を開くと、ブランドの曲の一覧で形式・ユニット名・属性を付けられます。編集はその端末の下書き（localStorage）に保存され、編集画面を開いている間はガチャにも反映されます。「書き出す」で `song_tags.json` を保存し、`data/` に置いて commit すると全員のガチャに反映されます（サーバーは使いません）。
+- 引いた曲から「Apple Musicで聴く」「Spotify・YouTube Music・Amazon Musicで探す」へ移れます。
+- 「パス（もう出さない）」した曲は、その端末（ブラウザ）では次から出ません（localStorage。ブランドごとに「戻す」ことができます）。
+- 「布教シートに感想を書く」で布教シートへ移り、その曲のカードが入ります（`sheet#add=ブランド:曲ID`。シートが別のブランドなら切り替えの確認が出ます）。
+
+## 布教シートでできること
 
 - 名前を入力できます（未入力なら「名無しP」）。おすすめするブランド（A）を選べます。
 - 1曲ごとにカードを作れます。カードには次の内容を入れられます。
@@ -31,12 +53,17 @@
 ## ファイル構成
 
 ```
-index.html              画面
+index.html              トップ（入口）。旧URLからの転送もここ
+sheet.html              布教シート（エディタ）
 view.html               共有ページ（共有URLで開くシートの閲覧・お試し視聴）
-assets/style.css        見た目（.x-* は出力画像用、.v-* は共有ページ用）
-assets/app.js           処理
+gacha.html              履修ガチャ
+assets/style.css        見た目（.x-* は出力画像用、.v-* は共有ページ用、.hub-* はトップ、.g-* は履修ガチャ）
+assets/app.js           布教シートの処理（履修ガチャからの曲の追加 sheet#add=… も）
 assets/share.js         共有URLの作成・読み取り（app.js と view.js が使う）
+assets/common.js        共有ページと履修ガチャの共通部品（試聴の再生とフェード・ジャケット・サブスクのリンクなど）
 assets/view.js          共有ページの処理（試聴は iTunes の lookup API で、開いたときに試聴URLを取る）
+assets/gacha.js         履修ガチャの処理
+data/song_tags.json     履修ガチャの曲の方向性（形式・ユニット名・属性。/gacha?edit=1 で編集して書き出す）
 data/previews.json      楽曲ID → Apple Music の trackId（試聴用。scripts/fetch_previews_itunes.py で作成）
 data/brands.json        ブランド定義（名前・テーマカラー）
 data/themes.json        お題の候補（共有URLが番号で参照するので、並べ替え・削除はしない。追加は末尾に）

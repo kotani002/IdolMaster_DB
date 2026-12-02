@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja" class="booting">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- ジャケット画像の配信元が参照元付きの読み込みを差し替え画像にするため、参照元を送らない（他のページと同じ） -->
+<meta name="referrer" content="no-referrer">
+<script>
+  // 起動中は画面を隠して「読み込み中…」を出す（gacha.js の初期化完了で外れる）。読み込みに失敗しても一定時間で必ず外す
+  setTimeout(function () { document.documentElement.classList.remove("booting"); }, 10000);
+</script>
+<noscript><style>html.booting .topbar, html.booting .wrap { visibility: visible; opacity: 1; } html.booting .boot { display: none; }</style></noscript>
+<title>履修ガチャ｜アイマス楽曲プレゼンシート</title>
+<link rel="canonical" href="https://imasfan-presen.pages.dev/gacha">
+<meta name="description" content="知らないアイマスのブランドの曲を1曲ずつ。方向性を選んで引いて、その場でお試し視聴できる非公式ファンメイドツール。">
+<meta property="og:title" content="履修ガチャ｜アイマス楽曲プレゼンシート">
+<meta property="og:description" content="知らないブランドの曲を1曲ずつ引いて、その場でお試し視聴。気に入ったらサブスクで。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://imasfan-presen.pages.dev/gacha">
+<meta property="og:site_name" content="アイマス楽曲プレゼンシート">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://imasfan-presen.pages.dev/assets/ogp.png?v=5">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="履修ガチャ｜アイマス楽曲プレゼンシート">
+<meta name="twitter:description" content="知らないブランドの曲を1曲ずつ引いて、その場でお試し視聴。">
+<meta name="twitter:image" content="https://imasfan-presen.pages.dev/assets/ogp.png?v=5">
+<meta name="theme-color" content="#fff8ec">
+<link rel="icon" href="favicon.ico?v=1" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=1">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=20261203b">
+</head>
+<body class="gacha">
+<div class="boot" role="status" aria-live="polite"><div class="boot-spinner"></div><p>読み込み中…</p></div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand-mark" href="./" title="トップへ">
+      <span class="brand-kicker">IDOLM@STER</span>
+      <span class="brand-title">履修ガチャ</span>
+    </a>
+    <div class="topbar-actions">
+      <a class="btn ghost" href="sheet">布教シート</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 条件：ブランドと方向性を選んで1曲引く -->
+  <section class="sheet-head g-setup" aria-labelledby="g-setup-title">
+    <h1 id="g-setup-title" class="g-h1">知らないブランドの曲に出会おう</h1>
+    <div class="g-field">
+      <span class="lbl">どのブランドを履修する？</span>
+      <div id="g-brands" class="chip-row" role="group" aria-label="ブランド"></div>
+    </div>
+    <!-- 方向性：形式（全体・ユニット・ソロ）→ ユニット名（形式がユニットのとき）→ 属性（タグの付いた曲があるものだけ） -->
+    <div class="g-field">
+      <span class="lbl">どんな曲？</span>
+      <div id="g-forms" class="chip-row" role="group" aria-label="曲の形式"></div>
+    </div>
+    <div class="g-field" id="g-units-field" hidden>
+      <span class="lbl">ユニット</span>
+      <div id="g-units" class="chip-row" role="group" aria-label="ユニット"></div>
+    </div>
+    <div class="g-field" id="g-attrs-field" hidden>
+      <span class="lbl">雰囲気</span>
+      <div id="g-attrs" class="chip-row" role="group" aria-label="曲の雰囲気"></div>
+    </div>
+    <div class="g-draw-row">
+      <button type="button" class="btn primary g-draw" id="g-draw">🎲 1曲引く</button>
+      <span class="muted small" id="g-count"></span>
+    </div>
+  </section>
+
+  <!-- 引いた曲 -->
+  <section id="g-result" class="g-result" hidden aria-live="polite"></section>
+
+  <p class="muted small g-passed" id="g-passed"></p>
+
+  <!-- 管理者用：曲の方向性の編集（gacha?edit=1 のときだけ出す。編集はこの端末の下書きに保存し、song_tags.json に書き出して commit する） -->
+  <section id="g-edit" class="sheet-head g-edit" hidden aria-labelledby="g-edit-title"></section>
+
+  <footer class="site-foot">
+    <p>お試し視聴できる曲（Apple Music・約30秒）から選びます。「パス」した曲は、この端末（ブラウザ）では次から出ません。</p>
+    <p>楽曲・アイドルデータ：<a href="https://fujiwarahaji.me/" target="_blank" rel="noopener">アイマス楽曲DB ふじわらはじめ</a>（<a href="https://creativecommons.org/licenses/by-nc/4.0/deed.ja" target="_blank" rel="noopener">CC BY-NC 4.0</a>）</p>
+    <p>ジャケット画像：各ブランド公式ディスコグラフィー・Apple Music ／ お試し視聴：<a href="https://music.apple.com/jp/" target="_blank" rel="noopener">Apple Music</a></p>
+    <p>本サイトは非公式のファンメイドツールです。楽曲・ジャケット等の著作権は各権利者に帰属します。© BANDAI NAMCO Entertainment Inc.</p>
+    <p>エラーや不具合を見つけたら、X（Twitter）の <a href="https://x.com/donguri_283" target="_blank" rel="noopener">@donguri_283</a> までお知らせください。</p>
+  </footer>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="assets/gacha.js?v=20261203b" type="module"></script>
+</body>
+</html>

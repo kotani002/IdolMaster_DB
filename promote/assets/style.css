@@ -667,3 +667,77 @@ html.booting .topbar, html.booting .wrap { visibility: hidden; opacity: 0; }
   .v-jacket-wrap { width: 100%; max-width: 240px; margin: 0 auto; }
   .v-title { font-size: 19px; }
 }
+
+/* ---------- 共通：左上のタイトルはトップ（入口）へのリンク ---------- */
+a.brand-mark { text-decoration: none; color: inherit; }
+.brand-title { font-size: 18px; font-weight: 800; white-space: nowrap; }
+.v-link.ytmusic::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff0033; margin-right: 6px; }
+.v-link.amazon::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #25d1da; margin-right: 6px; }
+
+/* ---------- トップ（入口・index.html） ---------- */
+.hub-lead { margin: 12px 0 20px; }
+.hub-lead h1 { margin: 0 0 8px; font-size: 26px; font-weight: 800; line-height: 1.35; }
+.hub-lead p { margin: 0; color: var(--muted); font-weight: 700; line-height: 1.7; }
+.hub-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.hub-card {
+  display: flex; align-items: center; gap: 14px; padding: 22px 18px; text-decoration: none; color: inherit;
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgba(60, 40, 0, .05); transition: transform .12s, box-shadow .12s, border-color .12s;
+}
+.hub-card:hover { transform: translateY(-2px); border-color: #d6cfc4; box-shadow: 0 10px 28px rgba(60, 40, 0, .09); }
+.hub-icon { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-size: 28px; background: #f6f1ea; }
+.hub-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.hub-card-body strong { font-size: 18px; font-weight: 800; }
+.hub-card-body span { font-size: 13px; color: var(--muted); line-height: 1.7; }
+.hub-go { flex: none; font-size: 28px; color: var(--muted); }
+
+/* ---------- 履修ガチャ（gacha.html） ---------- */
+.g-setup { display: flex; flex-direction: column; gap: 14px; }
+.g-h1 { margin: 0; font-size: 22px; font-weight: 800; }
+.g-field { display: flex; flex-direction: column; gap: 8px; }
+.g-field .lbl { font-size: 13px; font-weight: 800; color: var(--ink); }
+#g-dirs .chip { display: inline-flex; align-items: center; gap: 6px; }
+#g-dirs .chip:disabled { opacity: .45; cursor: default; }
+.g-n { font-size: 11px; font-weight: 700; opacity: .7; }
+.g-draw-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.g-draw { height: 48px; padding: 0 28px; font-size: 17px; }
+.g-result { margin-top: 16px; scroll-margin-top: 80px; }
+.g-result[hidden] { display: none; }
+.g-card .card-theme .card-no { font-size: 14px; }
+.g-listen-label { font-size: 12px; font-weight: 800; color: var(--muted); margin-top: 4px; }
+.g-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 18px; }
+.g-passed { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.g-passed:empty { display: none; }
+#g-forms .chip, #g-units .chip, #g-attrs .chip { display: inline-flex; align-items: center; gap: 6px; }
+#g-forms .chip:disabled, #g-units .chip:disabled, #g-attrs .chip:disabled { opacity: .45; cursor: default; }
+.g-field[hidden] { display: none; }
+/* 引いた曲の方向性（形式・ユニット・属性） */
+.g-metas { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.g-meta { font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--from) 14%, #fff); border: 1px solid color-mix(in srgb, var(--from) 35%, #fff); }
+/* 管理者用：方向性の編集（gacha?edit=1） */
+.g-edit { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+.g-edit[hidden] { display: none; }
+.g-edit-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.g-edit-tools input[type="search"] { flex: 1 1 220px; min-width: 0; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); }
+.g-edit-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.g-edit-status { margin: 0; font-weight: 700; color: var(--from-ink); background: color-mix(in srgb, var(--from) 14%, #fff); padding: 8px 12px; border-radius: 10px; }
+.g-edit-list { display: flex; flex-direction: column; gap: 8px; }
+.g-edit-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: #fff; }
+.g-edit-row.edited { border-color: var(--from); box-shadow: inset 4px 0 0 var(--from); }
+.g-edit-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.g-edit-title small { color: var(--muted); font-size: 11px; font-weight: 700; }
+.g-edit-ctrls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.g-edit-ctrls select, .g-edit-ctrls input { height: 32px; border-radius: 8px; border: 1px solid var(--line); padding: 0 8px; font-size: 13px; background: #fff; }
+.g-edit-ctrls input { flex: 1 1 200px; min-width: 0; }
+.g-edit-attrs .chip { font-size: 12px; padding: 3px 10px; }
+/* 引いたときにジャケットがめくれる */
+.g-reveal { animation: g-flip .6s cubic-bezier(.2, .8, .3, 1.2); transform-origin: center; }
+@keyframes g-flip { from { transform: perspective(600px) rotateY(90deg) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .g-reveal { animation: none; } .hub-card { transition: none; } }
+@media (max-width: 640px) {
+  .brand-title { font-size: 15px; }
+  .hub-lead h1 { font-size: 21px; }
+  .hub-cards { grid-template-columns: 1fr; }
+  .g-h1 { font-size: 19px; }
+  .g-actions .btn { flex: 1 1 auto; }
+}

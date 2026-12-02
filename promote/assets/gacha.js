@@ -1,0 +1,443 @@
+// 履修ガチャ（gacha.html）：知らないブランドの曲を、方向性を選んで1曲ずつ引く。その場で試聴して、
+// 気に入ったらサブスク（Apple Music・Spotify・YouTube Music・Amazon Music）で聴く／布教シートに感想を書く。
+//   候補はお試し視聴できる曲（data/previews.json）だけ。「パス」した曲はこの端末では次から出さない（localStorage）。
+//
+// 曲の方向性（1曲ごと）：
+//   形式：whole（全体曲）／ unit（ユニット曲）／ solo（ソロ曲）  … 書いていなければ曲のデータから自動で決まる
+//   ユニット名：書いていなければ曲のデータの units（「全体曲」「越境曲」などの検索用の名前は除く）
+//   属性：data/song_tags.json の attrs（かっこいい・かわいい・メロい…）から最大 MAX_ATTRS 個
+// 管理者は gacha?edit=1 の編集画面で付け替え、song_tags.json に書き出して commit する（サーバーは使わない）。
+// 編集中の内容はこの端末の下書き（localStorage）にあり、編集画面を開いているときだけガチャにも反映される。
+//
+// 試聴の再生・ジャケット・サブスクのリンクなどの部品は common.js（共有ページと共通）
+
+import {
+  $, h, getJSON, toast, own, ownList, trackIdOf, jacketOf, singerNote, jacketEl, NOT_UNIT, dropShodai,
+  lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
+} from "./common.js?v=20261203a";
+
+const STORE_KEY = "imas-gacha-v1";
+const DRAFT_KEY = "imas-gacha-tags-draft-v1";
+const EDIT = new URLSearchParams(location.search).has("edit");
+const MAX_ATTRS = 5;
+const FORMS = { whole: "全体曲", unit: "ユニット曲", solo: "ソロ曲" };
+const FORM_CHOICES = [
+  { id: "all", label: "おまかせ" },
+  { id: "whole", label: "ライブ定番（全体曲）" },
+  { id: "unit", label: "ユニットの色が出る曲" },
+  { id: "solo", label: "アイドルのソロ" },
+];
+
+const DB = { brands: [], previews: {}, jackets: {}, tags: { attrs: [], songs: {} }, songs: {} };
+let draft = {}; // 「ブランド:曲ID」→ 方向性（編集画面の下書き。{} は「自動に戻す」）
+
+// ---------------------------------------------------------------- 曲の方向性
+const unitsOf = (s) => (Array.isArray(s.units) ? s.units : []);
+const realUnits = (s) => unitsOf(s).filter((u) => !NOT_UNIT.has(u));
+const singersOf = (s) => [...new Set((Array.isArray(s.singers) ? s.singers : []).map(dropShodai))];
+function autoForm(s) {
+  if (unitsOf(s).includes("全体曲")) return "whole";
+  if (singersOf(s).length === 1) return "solo";
+  if (realUnits(s).length) return "unit";
+  return ""; // ユニット名の無い何人かの曲（デュオなど）は「おまかせ」でだけ出る（編集画面で形式を付けられる）
+}
+const songKey = (b, s) => `${b}:${s.id}`;
+
+// 方向性の1曲分を、決まった形にそろえる（書き出したファイル・下書きの読み込みにも使う）
+function cleanEntry(e) {
+  const out = {};
+  if (!e || typeof e !== "object") return out;
+  if (Object.prototype.hasOwnProperty.call(FORMS, e.form)) out.form = e.form;
+  if (Array.isArray(e.units)) out.units = [...new Set(e.units.filter((u) => typeof u === "string" && u.trim()).map((u) => u.trim().slice(0, 40)))].slice(0, 5);
+  if (Array.isArray(e.attrs)) out.attrs = [...new Set(e.attrs.filter((a) => DB.tags.attrs.includes(a)))].slice(0, MAX_ATTRS);
+  return out;
+}
+// 手で付けた方向性（編集画面では下書きが優先。曲IDだけのキーも読む）
+function overrideOf(b, s) {
+  const k = songKey(b, s);
+  if (EDIT && own(draft, k)) return draft[k];
+  return own(DB.tags.songs, k) || own(DB.tags.songs, String(s.id)) || null;
+}
+function metaOf(b, s) {
+  const o = cleanEntry(overrideOf(b, s));
+  return { form: o.form ?? autoForm(s), units: o.units ?? realUnits(s), attrs: o.attrs ?? [] };
+}
+
+// ---------------------------------------------------------------- 状態（この端末に保存）
+const st = { brand: "", form: "all", unit: "", attr: "", passed: new Set(), current: null };
+function loadStore() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (s && typeof s === "object") {
+      if (typeof s.brand === "string") st.brand = s.brand;
+      if (FORM_CHOICES.some((f) => f.id === s.form)) st.form = s.form;
+      if (Array.isArray(s.passed)) st.passed = new Set(s.passed.filter((k) => typeof k === "string").slice(-5000));
+    }
+  } catch {}
+  if (EDIT) {
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      if (d && typeof d === "object") draft = d;
+    } catch {}
+  }
+}
+function saveStore() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ brand: st.brand, form: st.form, passed: [...st.passed] })); } catch {}
+}
+function saveDraft() {
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { toast("下書きを保存できませんでした"); }
+}
+
+// ---------------------------------------------------------------- 候補
+const brand = (id) => DB.brands.find((b) => b.id === id);
+async function ensureSongs(b) {
+  if (!own(DB.songs, b)) DB.songs[b] = await getJSON(`data/songs/${b}.json`, []);
+  return DB.songs[b];
+}
+const playable = (b) => ownList(DB.songs, b).filter((s) => trackIdOf(DB.previews, b, s.id));
+function matches(b, s, { form = st.form, unit = st.unit, attr = st.attr } = {}) {
+  const m = metaOf(b, s);
+  if (form !== "all" && m.form !== form) return false;
+  if (form === "unit" && unit && !m.units.includes(unit)) return false;
+  if (attr && !m.attrs.includes(attr)) return false;
+  return true;
+}
+function candidates(b, cond = {}, { skipPassed = true } = {}) {
+  return playable(b).filter((s) => matches(b, s, cond) && (!skipPassed || !st.passed.has(songKey(b, s))));
+}
+
+// ---------------------------------------------------------------- 条件の表示
+function applyBrandColors() {
+  const b = brand(st.brand);
+  if (!b) return;
+  const root = document.documentElement.style;
+  root.setProperty("--from", b.color); root.setProperty("--from-ink", b.ink);
+  root.setProperty("--to", b.color); root.setProperty("--to-ink", b.ink);
+}
+
+function drawBrandChips() {
+  $("#g-brands").replaceChildren(...DB.brands.map((b) => {
+    const on = b.id === st.brand;
+    return h("button", {
+      type: "button", class: "chip brand-chip" + (on ? " on" : ""), "aria-pressed": String(on),
+      style: on ? { background: b.color, borderColor: b.color, color: b.ink } : { borderColor: b.color },
+      onclick: () => selectBrand(b.id),
+    }, b.short);
+  }));
+}
+
+const chip = (label, n, on, onclick) => h("button", {
+  type: "button", class: "chip" + (on ? " on" : ""), "aria-pressed": String(on), disabled: !on && n === 0,
+  title: n ? `${n}曲` : "候補がありません", onclick,
+}, label, h("small", { class: "g-n" }, String(n)));
+
+function drawFilters() {
+  const b = st.brand;
+  // 形式
+  $("#g-forms").replaceChildren(...FORM_CHOICES.map((f) => chip(f.label, candidates(b, { form: f.id, unit: "", attr: st.attr }).length,
+    f.id === st.form, () => { st.form = f.id; st.unit = ""; saveStore(); drawFilters(); })));
+  // ユニット（形式がユニット曲のとき。候補の曲が多い順）
+  const unitField = $("#g-units-field");
+  unitField.hidden = st.form !== "unit";
+  if (st.form === "unit") {
+    const count = new Map();
+    for (const s of candidates(b, { form: "unit", unit: "", attr: st.attr })) for (const u of metaOf(b, s).units) count.set(u, (count.get(u) || 0) + 1);
+    if (st.unit && !count.has(st.unit)) st.unit = "";
+    const all = candidates(b, { form: "unit", unit: "", attr: st.attr }).length;
+    $("#g-units").replaceChildren(
+      chip("すべて", all, !st.unit, () => { st.unit = ""; drawFilters(); }),
+      ...[...count].sort((x, y) => y[1] - x[1]).map(([u, n]) => chip(u, n, u === st.unit, () => { st.unit = u; drawFilters(); })));
+  }
+  // 雰囲気（属性。このブランドで付いている曲があるものだけ）
+  const used = DB.tags.attrs.filter((a) => playable(b).some((s) => metaOf(b, s).attrs.includes(a)));
+  if (st.attr && !used.includes(st.attr)) st.attr = "";
+  $("#g-attrs-field").hidden = !used.length;
+  $("#g-attrs").replaceChildren(
+    chip("指定なし", candidates(b, { attr: "" }).length, !st.attr, () => { st.attr = ""; drawFilters(); }),
+    ...used.map((a) => chip(a, candidates(b, { attr: a }).length, a === st.attr, () => { st.attr = a; drawFilters(); })));
+  // 件数
+  const n = candidates(b).length;
+  $("#g-count").textContent = n ? `候補 ${n}曲（お試し視聴できる曲から）` : "この条件の曲はもうありません";
+  $("#g-draw").disabled = n === 0;
+  drawPassed();
+}
+
+function drawPassed() {
+  const b = brand(st.brand);
+  const mine = [...st.passed].filter((k) => k.startsWith(`${st.brand}:`)).length;
+  const box = $("#g-passed");
+  box.replaceChildren();
+  if (!b || !mine) return;
+  box.append(`${b.name}でパスした曲：${mine}曲 `,
+    h("button", {
+      type: "button", class: "btn small ghost",
+      onclick: () => {
+        if (!confirm(`${b.name}でパスした${mine}曲を、また出るように戻しますか？`)) return;
+        for (const k of [...st.passed]) if (k.startsWith(`${st.brand}:`)) st.passed.delete(k);
+        saveStore(); drawFilters(); toast("パスした曲を戻しました");
+      },
+    }, "戻す"));
+}
+
+async function selectBrand(id) {
+  if (!brand(id)) return;
+  st.brand = id; st.unit = ""; saveStore();
+  applyBrandColors(); drawBrandChips();
+  $("#g-forms").replaceChildren(h("span", { class: "muted small" }, "読み込み中…"));
+  await ensureSongs(id);
+  if (st.brand !== id) return;
+  drawFilters();
+  if (EDIT) drawEditor();
+}
+
+// ---------------------------------------------------------------- 引く・結果
+async function draw() {
+  const b = st.brand;
+  let list = candidates(b);
+  if (!list.length) { toast("この条件の曲はもうありません"); return; }
+  // 同じ曲が続けて出ないように（ほかに候補があれば今の曲を外す）
+  if (st.current && list.length > 1) list = list.filter((s) => songKey(b, s) !== songKey(st.current.brand, st.current.song));
+  const s = list[Math.floor(Math.random() * list.length)];
+  await stopPreview();
+  const tid = trackIdOf(DB.previews, b, s.id);
+  const track = (await lookupTracks(tid ? [tid] : [])).get(tid);
+  st.current = { brand: b, song: s, track };
+  renderResult();
+}
+
+function metaTags(b, s) {
+  const m = metaOf(b, s);
+  return [m.form ? FORMS[m.form] : "", ...(m.form === "unit" ? m.units : []), ...m.attrs].filter(Boolean)
+    .map((t) => h("span", { class: "g-meta" }, t));
+}
+
+function renderResult() {
+  const { brand: b, song: s, track } = st.current;
+  const br = brand(b);
+  const note = singerNote(s, br.name);
+  const btn = h("button", { type: "button", class: "v-play", "aria-label": `「${s.title}」を試聴する` },
+    h("span", { class: "v-play-icon", "aria-hidden": "true" }));
+  const bar = h("span", { class: "v-progress-bar" });
+  const card = h("article", { class: "card v-card g-card" + (track?.preview ? " has-preview" : "") },
+    h("div", { class: "card-theme" },
+      h("span", { class: "card-no" }, "🎲"),
+      h("span", { class: "v-theme" }, `${br.short}の曲`)),
+    h("div", { class: "card-body" },
+      h("div", { class: "v-jacket-wrap" },
+        jacketEl(jacketOf(DB.jackets, s.id, b), "auto", "g-reveal"),
+        track?.preview ? btn : null),
+      h("div", { class: "card-main" },
+        h("div", { class: "v-title-row" },
+          h("h2", { class: "v-title" }, s.title),
+          note ? h("div", { class: "v-singers" }, note) : null,
+          h("div", { class: "g-metas" }, metaTags(b, s))),
+        track?.preview ? h("div", { class: "v-progress", "aria-hidden": "true" }, bar)
+          : h("span", { class: "v-nopreview" }, "試聴を読み込めませんでした"),
+        h("div", { class: "g-listen-label" }, "気に入ったら、サブスクで聴いてみよう"),
+        h("div", { class: "v-links" }, linkEls(musicLinks(s.title, track))),
+      ),
+    ),
+    h("div", { class: "g-actions" },
+      h("button", { type: "button", class: "btn primary", onclick: draw }, "🎲 もう1曲引く"),
+      h("button", {
+        type: "button", class: "btn",
+        onclick: () => {
+          st.passed.add(songKey(b, s)); saveStore(); drawFilters();
+          toast(`「${s.title}」をパスしました（次から出ません）`);
+          if (candidates(b).length) draw(); else { stopPreview(); $("#g-result").hidden = true; st.current = null; }
+        },
+      }, "パス（もう出さない）"),
+      h("a", { class: "btn", href: `sheet#add=${encodeURIComponent(songKey(b, s))}` }, "✎ 布教シートに感想を書く"),
+      EDIT ? h("button", { type: "button", class: "btn ghost", onclick: () => focusInEditor(s) }, "方向性を編集") : null,
+    ),
+  );
+  btn.addEventListener("click", async () => {
+    if (!audio.paused) { await stopPreview(); return; }
+    try { await startPreview(track.preview); } catch (e) { console.error(e); toast("試聴を再生できませんでした"); }
+  });
+  const sync = () => card.classList.toggle("playing", !audio.paused);
+  audio.onplay = sync; audio.onpause = sync;
+  audio.onended = () => { bar.style.width = "0%"; sync(); };
+  audio.ontimeupdate = () => { if (audio.duration) bar.style.width = `${(audio.currentTime / audio.duration) * 100}%`; };
+  const box = $("#g-result");
+  box.replaceChildren(card);
+  box.hidden = false;
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ---------------------------------------------------------------- 管理者用：方向性の編集（gacha?edit=1）
+const ed = { q: "", onlyPlayable: true, onlyUntagged: false };
+
+// 1曲分の方向性を下書きに書く（自動と同じ値は書かない。全部自動なら {} =「自動に戻す」）
+function setDraft(b, s, patch) {
+  const cur = cleanEntry(overrideOf(b, s));
+  const next = cleanEntry({ ...cur, ...patch });
+  if (next.form === autoForm(s)) delete next.form;
+  if (next.units && next.units.join("\n") === realUnits(s).join("\n")) delete next.units;
+  if (next.attrs && !next.attrs.length) delete next.attrs;
+  draft[songKey(b, s)] = next;
+  saveDraft();
+  drawFilters();
+  drawEditStatus();
+}
+
+function drawEditStatus() {
+  const n = Object.keys(draft).length;
+  const box = $("#g-edit-status");
+  if (box) box.textContent = n ? `下書き：${n}曲（書き出して data/song_tags.json に置き、commit すると全員のガチャに反映されます）` : "下書きはありません";
+}
+
+function editRow(b, s) {
+  const m = metaOf(b, s);
+  const auto = autoForm(s);
+  const form = h("select", { "aria-label": `「${s.title}」の形式` },
+    h("option", { value: "" }, `自動（${auto ? FORMS[auto] : "なし"}）`),
+    ...Object.entries(FORMS).map(([id, label]) => h("option", { value: id }, label)));
+  form.value = cleanEntry(overrideOf(b, s)).form || "";
+  form.onchange = () => setDraft(b, s, { form: form.value || auto || undefined });
+  const units = h("input", {
+    type: "text", list: "g-unit-list", value: m.units.join(", "), placeholder: "ユニット名（, 区切り）",
+    "aria-label": `「${s.title}」のユニット名`,
+  });
+  units.onchange = () => setDraft(b, s, { units: units.value.split(/[,、]/) });
+  const attrs = h("div", { class: "chip-row g-edit-attrs" }, DB.tags.attrs.map((a) => {
+    const on = m.attrs.includes(a);
+    return h("button", {
+      type: "button", class: "chip" + (on ? " on" : ""), "aria-pressed": String(on),
+      onclick: () => {
+        const cur = metaOf(b, s).attrs;
+        if (!cur.includes(a) && cur.length >= MAX_ATTRS) { toast(`属性は1曲${MAX_ATTRS}つまでです`); return; }
+        setDraft(b, s, { attrs: cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a] });
+        row.replaceWith(editRow(b, s));
+      },
+    }, a);
+  }));
+  const edited = own(draft, songKey(b, s));
+  const row = h("div", { class: "g-edit-row" + (edited ? " edited" : ""), "data-key": songKey(b, s) },
+    h("div", { class: "g-edit-title" }, h("strong", {}, s.title), h("small", {}, singerNote(s, brand(b).name))),
+    h("div", { class: "g-edit-ctrls" }, form, units,
+      edited ? h("button", {
+        type: "button", class: "btn small ghost", title: "下書きを取り消す",
+        onclick: () => { delete draft[songKey(b, s)]; saveDraft(); drawFilters(); drawEditStatus(); row.replaceWith(editRow(b, s)); },
+      }, "取消") : null),
+    attrs);
+  return row;
+}
+
+function drawEditList() {
+  const b = st.brand;
+  const q = ed.q.trim().toLowerCase();
+  const list = (ed.onlyPlayable ? playable(b) : ownList(DB.songs, b))
+    .filter((s) => !q || s.title.toLowerCase().includes(q))
+    .filter((s) => !ed.onlyUntagged || !metaOf(b, s).attrs.length);
+  const box = $("#g-edit-list");
+  box.replaceChildren(
+    h("p", { class: "muted small" }, `${list.length}曲`),
+    ...list.slice(0, 200).map((s) => editRow(b, s)),
+    list.length > 200 ? h("p", { class: "muted small" }, `ほか${list.length - 200}曲は、検索で絞り込んでください`) : null);
+  const units = new Set(ownList(DB.songs, b).flatMap((s) => metaOf(b, s).units));
+  $("#g-unit-list").replaceChildren(...[...units].map((u) => h("option", { value: u })));
+}
+
+function focusInEditor(s) {
+  const input = $("#g-edit-q");
+  if (!input) return;
+  input.value = s.title; ed.q = s.title; drawEditList();
+  $("#g-edit").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// 書き出し：公開中の song_tags.json に下書きを重ねたもの（下書きの {} は「自動に戻す」なので消す）
+function exportTags() {
+  const songs = {};
+  for (const [k, v] of Object.entries(DB.tags.songs || {})) { const c = cleanEntry(v); if (Object.keys(c).length) songs[k] = c; }
+  for (const [k, v] of Object.entries(draft)) {
+    const c = cleanEntry(v);
+    if (Object.keys(c).length) songs[k] = c; else delete songs[k];
+  }
+  const body = {
+    _comment: DB.tags._comment || "履修ガチャの曲の方向性（/gacha?edit=1 で書き出したもの）",
+    attrs: DB.tags.attrs,
+    songs: Object.fromEntries(Object.entries(songs).sort(([a], [b]) => a.localeCompare(b))),
+  };
+  const blob = new Blob([JSON.stringify(body, null, 1) + "\n"], { type: "application/json" });
+  const a = h("a", { href: URL.createObjectURL(blob), download: "song_tags.json" });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast(`song_tags.json を書き出しました（${Object.keys(body.songs).length}曲）`);
+}
+
+async function importTags(file) {
+  try {
+    const d = JSON.parse(await file.text());
+    if (!d || typeof d.songs !== "object") throw new Error("songs がありません");
+    let n = 0;
+    for (const [k, v] of Object.entries(d.songs)) if (/^[a-z0-9]+:.+$/.test(k)) { draft[k] = cleanEntry(v); n++; }
+    saveDraft(); drawFilters(); drawEditList(); drawEditStatus();
+    toast(`${n}曲分を下書きに読み込みました`);
+  } catch (e) { console.error(e); toast("読み込めませんでした（song_tags.json の形か確認してください）"); }
+}
+
+function drawEditor() {
+  const box = $("#g-edit");
+  box.hidden = false;
+  if (!$("#g-edit-list")) {
+    const q = h("input", { type: "search", id: "g-edit-q", placeholder: "曲名で検索", "aria-label": "曲名で検索" });
+    q.oninput = () => { ed.q = q.value; drawEditList(); };
+    const check = (label, key) => {
+      const c = h("input", { type: "checkbox" }); c.checked = ed[key];
+      c.onchange = () => { ed[key] = c.checked; drawEditList(); };
+      return h("label", { class: "g-edit-check" }, c, label);
+    };
+    const file = h("input", { type: "file", accept: "application/json,.json", hidden: true });
+    file.onchange = () => { if (file.files[0]) importTags(file.files[0]); file.value = ""; };
+    box.append(
+      h("h2", { id: "g-edit-title", class: "g-h1" }, "方向性の編集（管理者用）"),
+      h("p", { class: "muted small" },
+        `形式（全体・ユニット・ソロ）とユニット名は、空なら曲のデータから自動で決まります。属性は1曲${MAX_ATTRS}つまで。`,
+        "編集はこの端末の下書きに保存されます（この画面を開いているときだけガチャにも反映）。全員に反映するには「書き出す」で song_tags.json を保存し、data/ に置いて commit してください。"),
+      h("div", { class: "g-edit-tools" },
+        q, check("試聴できる曲だけ", "onlyPlayable"), check("属性が未設定の曲だけ", "onlyUntagged")),
+      h("div", { class: "g-edit-tools" },
+        h("button", { type: "button", class: "btn primary small", onclick: exportTags }, "書き出す（song_tags.json）"),
+        h("button", { type: "button", class: "btn small", onclick: () => file.click() }, "読み込む"),
+        h("button", {
+          type: "button", class: "btn small ghost",
+          onclick: () => {
+            if (!Object.keys(draft).length || !confirm("この端末の下書きをすべて消しますか？（書き出していない編集は失われます）")) return;
+            draft = {}; saveDraft(); drawFilters(); drawEditList(); drawEditStatus();
+          },
+        }, "下書きを消す"),
+        file),
+      h("p", { class: "small g-edit-status", id: "g-edit-status" }),
+      h("datalist", { id: "g-unit-list" }),
+      h("div", { id: "g-edit-list", class: "g-edit-list" }));
+  }
+  drawEditStatus();
+  drawEditList();
+}
+
+// ---------------------------------------------------------------- 起動
+async function init() {
+  loadStore();
+  let tags;
+  [DB.brands, DB.jackets, tags, DB.previews] = await Promise.all([
+    getJSON("data/brands.json"),
+    getJSON("data/jackets.json", {}),
+    // 方向性・試聴データは毎回新しいか確かめる（共有ページと同じ。足した曲・付けた方向性がすぐ出るように）
+    getJSON("data/song_tags.json", {}, { cache: "no-cache" }),
+    getJSON("data/previews.json", {}, { cache: "no-cache" }),
+  ]);
+  DB.tags = {
+    _comment: typeof tags?._comment === "string" ? tags._comment : "",
+    attrs: Array.isArray(tags?.attrs) ? tags.attrs.filter((a) => typeof a === "string").slice(0, 30) : [],
+    songs: tags?.songs && typeof tags.songs === "object" ? tags.songs : {},
+  };
+  if (!brand(st.brand)) st.brand = DB.brands[0].id;
+  $("#g-draw").onclick = draw;
+  drawBrandChips();
+  await selectBrand(st.brand);
+}
+
+init()
+  .catch((e) => { console.error(e); $("#g-count").textContent = "データの読み込みに失敗しました。ページを再読み込みしてください。"; })
+  .finally(() => document.documentElement.classList.remove("booting"));

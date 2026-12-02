@@ -4,7 +4,7 @@ _headers のセキュリティ設定（Content-Security-Policy）を作り直す
 
   python scripts/update_csp.py
 
-index.html・view.html の <script>（src の無い、ページに直接書いたもの）を変えたら必ず実行する。
+PAGES のページ（index.html・sheet.html・view.html・gacha.html）の <script>（src の無い、ページに直接書いたもの）を変えたら必ず実行する。
 CSP は「このページで動かしてよいスクリプト」を決める設定で、直接書いたスクリプトは中身のハッシュで許可している。
 中身を1文字でも変えるとハッシュが変わり、実行しないと公開サイトでそのスクリプトが動かなくなる。
 """
@@ -14,7 +14,9 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGES = ["index.html", "view.html"]
+# 公開するページ（トップ・布教シート・共有ページ・履修ガチャ）。ページを足したらここにも足す
+# （*_jacket_picker.html など手元だけの作業用ページは入れない）
+PAGES = ["index.html", "sheet.html", "view.html", "gacha.html"]
 BEGIN, END = "# --- CSP（scripts/update_csp.py が作成。手で直さない）", "# --- CSP ここまで"
 
 

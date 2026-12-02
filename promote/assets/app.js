@@ -1320,11 +1320,54 @@ async function init() {
   await onBrandChange();
 }
 
+// 履修ガチャの「布教シートに感想を書く」から来たとき（sheet#add=ブランド:曲ID）、その曲のカードを足して感想欄を開く。
+// シートが別のブランドなら、ブランドを切り替える確認（changeBrands）を出す。空のカードがあればそれを使い、同じ曲は二重に足さない。
+// 足す処理をしたら true（使い方の自動表示はしない）
+async function addFromGacha() {
+  const m = /^#add=([^&#]+)$/.exec(location.hash);
+  if (!m) return false;
+  history.replaceState(null, "", location.pathname + location.search); // 再読み込みで二重に足さない
+  let key = "";
+  try { key = decodeURIComponent(m[1]); } catch { return false; }
+  const sep = key.indexOf(":");
+  const b = key.slice(0, sep), id = key.slice(sep + 1);
+  if (sep <= 0 || !id || !pickableBrands().some((x) => x.id === b)) return false;
+  await withLoading(() => ensureBrand(b));
+  const s = (DB.songs[b] || []).find((x) => String(x.id) === id);
+  if (!s) { toast("ガチャの曲が見つかりませんでした"); return true; }
+  if (b !== state.from) {
+    await changeBrands(b);
+    if (state.from !== b) { toast("ブランドを切り替えなかったので、曲は追加していません", 4000); return true; }
+  }
+  const isEmpty = (it) => !it.title.trim() && !it.pitch.trim() && !it.members.length;
+  let it = state.items.find((x) => String(x.songId) === id && songBrand(x) === b);
+  const already = !!it;
+  if (!it) {
+    it = state.items.find(isEmpty);
+    if (!it) {
+      if (state.items.length >= MAX_SONGS) { toast(`曲は${MAX_SONGS}曲までです。カードを1枚消してから、もう一度ガチャから来てください`, 5000); return true; }
+      it = newItem("");
+      state.items.push(it);
+    }
+    const jk = jacketOf(s.id, b) || "";
+    Object.assign(it, { title: s.title, songId: s.id, url: s.url, brand: b, jacket: jk, jacketAuto: !!jk, jacketAlt: false, jkPos: "auto" });
+    renderItems(); save();
+  }
+  const card = document.querySelector(`.card[data-id="${it.id}"]`);
+  card?.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => card?.querySelector(".pitch")?.focus({ preventScroll: true }), 400);
+  toast(already ? `「${s.title}」はもうシートに入っています。プレゼン内容に感想を書いてみましょう`
+    : `「${s.title}」を追加しました。プレゼン内容に感想を書いてみましょう`, 4000);
+  return true;
+}
+
 // 起動中の「読み込み中…」を外して画面を出す（ブランド色を塗り終えてから。失敗時もエラー文を見せるため外す）
 const finishBoot = () => document.documentElement.classList.remove("booting");
 
-init().then(() => {
-  finishBoot(); showGuideFirstTime();
+init().then(async () => {
+  finishBoot();
+  const fromGacha = await addFromGacha().catch((e) => { console.error(e); return false; });
+  if (!fromGacha) showGuideFirstTime();
   // 画像作成の部品は、画面が出て落ち着いてから裏で読んでおく（「画像を作成」ですぐ作れるように）
   setTimeout(() => loadHtml2canvas().catch(() => {}), 3000);
 }).catch((e) => {
