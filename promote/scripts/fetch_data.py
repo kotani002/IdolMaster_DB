@@ -661,6 +661,16 @@ WHOLE_SONG_IDS: dict[str, set[int]] = {
         4508,  # EVERLASTING
         4340,  # Let's Sail Away!!!
         4341,  # ココカラミライヘ！
+        # CINDERELLA PROJECT 名義・歌唱者の多い曲で、自動では全体曲にならなかったもの（ユーザー判断）
+        454,    # M@GIC☆
+        210,    # GOIN’!!!
+        11933,  # シンデレラNo.1
+    },
+    # ミリオン：765 MILLION ALLSTARS 名義・歌唱者の多い曲で、自動では全体曲にならなかったもの（ユーザー判断）
+    # （MILLIONSTARS Team1st〜8th のチーム曲は全体曲にしない）
+    "ml": {
+        12126,  # ドレスコード：最上級
+        2728,   # DIAMOND DAYS
     },
     "sidem": {
         8823,  # DRIVE A LIVE
@@ -668,6 +678,47 @@ WHOLE_SONG_IDS: dict[str, set[int]] = {
         8774,  # Beyond The Dream
         8711,  # MEET THE WORLD!
         8742,  # Reason!!
+        # 315 ALLSTARS／315 STARS 名義（Apple Music）で、自動では全体曲にならなかったもの（ユーザー判断）
+        8592,  # Take a StuMp!
+        8722,  # GLORIOUS RO@D
+        8605,  # Our Colorful Stage!!!
+        8588,  # GO FOR IT!!
+        8591,  # True Horizon
+        8576,  # FLASH LIGHT
+        8571,  # precious love
+        8572,  # 安寧のDystopia
+        8573,  # 幻想のUtopia
+    },
+    # シャニマス：シャイニーカラーズ名義（Apple Music）の曲で、自動では全体曲にならなかったもの（ユーザー判断）
+    "sc": {
+        12371,  # OVERLAY OF HOPES
+        5838,   # 星の声
+        3524,   # SWEET♡STEP
+        7699,   # プリズムフレア
+        9495,   # Poison Berry Daughters
+        5540,   # Shiny Stories
+    },
+    # 学マスはアイドルが増え続けるので「全員が歌っている」では判定できない。初星学園名義の曲などを手で指定（ユーザー判断）
+    "gm": {
+        6976,   # 初
+        6985,   # Campus mode!!
+        12080,  # ガラクタロード
+        11878,  # SEARCH RIGHT
+        11206,  # 標
+        12317,  # Agitato
+        12196,  # 「ねえ、言っちゃうよ。」
+        11858,  # わかし・さわがし・スカパンク
+        12197,  # 修楽旅行
+        11126,  # 桜フォトグラフ
+        10465,  # ハッピーミルフィーユ
+        9742,   # 古今東西ちょちょいのちょい
+        9807,   # White Night! White Wish!
+        9696,   # 仮装狂騒曲
+        9504,   # 冠菊
+        9532,   # がむしゃらに行こう！
+        9319,   # キミとセミブルー
+        9533,   # Howling over the World
+        9534,   # ミラクルナナウ(ﾟ∀ﾟ)！
     },
 }
 

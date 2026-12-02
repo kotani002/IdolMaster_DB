@@ -23,9 +23,9 @@ const MAX_ATTRS = 5;
 const FORMS = { whole: "全体曲", unit: "ユニット曲", solo: "ソロ曲", crossover: "越境曲" };
 const FORM_CHOICES = [
   { id: "all", label: "おまかせ" },
-  { id: "whole", label: "ライブ定番（全体曲）" },
-  { id: "unit", label: "ユニットの色が出る曲" },
-  { id: "solo", label: "アイドルのソロ" },
+  { id: "whole", label: "全体歌唱曲" },
+  { id: "unit", label: "ユニット曲" },
+  { id: "solo", label: "ソロ曲" },
   { id: "crossover", label: "ブランドを越えた曲（越境曲）" },
 ];
 
@@ -106,7 +106,8 @@ function saveDraft() {
 // ---------------------------------------------------------------- 候補
 const brand = (id) => DB.brands.find((b) => b.id === id);
 async function ensureSongs(b) {
-  if (!own(DB.songs, b)) DB.songs[b] = await getJSON(`data/songs/${b}.json`, []);
+  // 曲データ（形式の判定に使う全体曲・ユニット名など）も毎回新しいか確かめる（直した分がすぐ出るように。変わっていなければ軽い）
+  if (!own(DB.songs, b)) DB.songs[b] = await getJSON(`data/songs/${b}.json`, [], { cache: "no-cache" });
   return DB.songs[b];
 }
 const playable = (b) => ownList(DB.songs, b).filter((s) => trackIdOf(DB.previews, b, s.id));
