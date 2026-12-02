@@ -577,6 +577,10 @@ def attach_singers(only: list[str] | None = None) -> None:
     plain = lambda n: re.sub(r"\s", "", SHODAI.sub("", n or ""))
     singers: dict[int, list[str]] = {}
     seen: set[str] = set()
+    # 参加曲（/tax）を今回きちんと取れたアイドル。ここに無いアイドル（曲ごとに歌唱者を取るブランド＝765AS・SideM・学マスなど
+    # のアイドルや、取得に失敗したアイドル）は、/tax で取るブランド（シンデレラ・ミリオンなど）の曲では前回の歌唱者を残す。
+    # （以前は全ブランドを取り直すと上書きしていたため、自動更新でミリオンの曲から 765AS などのアイドルが消えた）
+    queried: set[str] = set()
     for b in brands:
         path = DATA / "idols" / f"{b}.json"
         if not path.exists() or BRANDS[b].get("singers_by_song"):
@@ -604,6 +608,7 @@ def attach_singers(only: list[str] | None = None) -> None:
                     continue
                 if plain(data.get("name")) != plain(name):
                     continue
+            queried.add(plain(name))
             for s in data.get("song") or []:
                 lst = singers.setdefault(s["song_id"], [])
                 if name not in lst:
@@ -623,10 +628,13 @@ def attach_singers(only: list[str] | None = None) -> None:
                          for n in SPLIT_SINGERS.get(SHODAI.sub("", x.get("name", "")), [SHODAI.sub("", x.get("name", ""))])
                          if n and not excluded(n)]
                 singers[s["id"]] = list(dict.fromkeys(singers.get(s["id"], []) + names))
+        per_song = BRANDS[f.stem].get("singers_by_song")
         for s in rows:
             found = singers.get(s["id"], [])
             if only is None:
-                s["singers"] = found
+                # 曲ごとに取るブランドは今回の結果だけにする。/tax で取るブランドは、今回調べていないアイドルの分は前回のまま残す
+                keep = [] if per_song else [n for n in (s.get("singers") or []) if plain(n) not in queried]
+                s["singers"] = list(dict.fromkeys(found + keep))
             else:
                 s["singers"] = list(dict.fromkeys((s.get("singers") or []) + found))
         write(f, rows)

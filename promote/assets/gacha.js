@@ -432,6 +432,10 @@ async function init() {
     attrs: Array.isArray(tags?.attrs) ? tags.attrs.filter((a) => typeof a === "string").slice(0, 30) : [],
     songs: tags?.songs && typeof tags.songs === "object" ? tags.songs : {},
   };
+  // 引ける曲（お試し視聴できる曲）が1曲も無いブランドは出さない（全ブランドの曲一覧を先に読んで数える）
+  await Promise.all(DB.brands.map((b) => ensureSongs(b.id)));
+  DB.brands = DB.brands.filter((b) => playable(b.id).length > 0);
+  if (!DB.brands.length) throw new Error("no playable songs");
   if (!brand(st.brand)) st.brand = DB.brands[0].id;
   $("#g-draw").onclick = draw;
   drawBrandChips();
