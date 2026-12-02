@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261203b">
+<link rel="stylesheet" href="assets/style.css?v=20261203c">
 </head>
 <body class="gacha">
 <div class="boot" role="status" aria-live="polite"><div class="boot-spinner"></div><p>読み込み中…</p></div>
@@ -58,7 +58,7 @@
       <span class="lbl">どのブランドを履修する？</span>
       <div id="g-brands" class="chip-row" role="group" aria-label="ブランド"></div>
     </div>
-    <!-- 方向性：形式（全体・ユニット・ソロ）→ ユニット名（形式がユニットのとき）→ 属性（タグの付いた曲があるものだけ） -->
+    <!-- 方向性：形式（全体・ユニット・ソロ・越境）→ ユニット名（形式がユニットのとき）→ タグ（属性。付いた曲があるものだけ） -->
     <div class="g-field">
       <span class="lbl">どんな曲？</span>
       <div id="g-forms" class="chip-row" role="group" aria-label="曲の形式"></div>
@@ -68,8 +68,8 @@
       <div id="g-units" class="chip-row" role="group" aria-label="ユニット"></div>
     </div>
     <div class="g-field" id="g-attrs-field" hidden>
-      <span class="lbl">雰囲気</span>
-      <div id="g-attrs" class="chip-row" role="group" aria-label="曲の雰囲気"></div>
+      <span class="lbl">タグ</span>
+      <div id="g-attrs" class="chip-row" role="group" aria-label="曲のタグ"></div>
     </div>
     <div class="g-draw-row">
       <button type="button" class="btn primary g-draw" id="g-draw">🎲 1曲引く</button>
@@ -94,6 +94,6 @@
   </footer>
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="assets/gacha.js?v=20261203c" type="module"></script>
+<script src="assets/gacha.js?v=20261203g" type="module"></script>
 </body>
 </html>

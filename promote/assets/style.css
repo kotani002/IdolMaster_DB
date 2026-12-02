@@ -714,6 +714,27 @@ a.brand-mark { text-decoration: none; color: inherit; }
 /* 引いた曲の方向性（形式・ユニット・属性） */
 .g-metas { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .g-meta { font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--from) 14%, #fff); border: 1px solid color-mix(in srgb, var(--from) 35%, #fff); }
+.g-metas { align-items: center; }
+.g-meta-label { font-size: 11px; font-weight: 800; color: var(--muted); margin-left: 4px; }
+.g-meta.attr { background: var(--from); color: var(--from-ink); border-color: transparent; }
+.g-meta.none { background: transparent; border-style: dashed; color: var(--muted); }
+/* 管理者用：1回に引く曲数・複数引いたときの小さなカード */
+#g-draw-count .chip { min-width: 52px; }
+.g-multi-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.g-result:has(.g-compact) { display: flex; flex-direction: column; gap: 12px; }
+.g-result:has(.g-compact) .g-multi-head { margin-bottom: 0; }
+.g-compact { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.g-compact-top { display: grid; grid-template-columns: 120px 1fr; gap: 14px; }
+.g-compact-jacket { width: 120px; }
+.g-compact-jacket .v-play { width: 40px; height: 40px; right: 6px; bottom: 6px; }
+.g-compact-jacket .v-play-icon { border-width: 8px 0 8px 13px; }
+.g-compact.playing .g-compact-jacket .v-play-icon { width: 13px; height: 15px; border-left-width: 4px; border-right-width: 4px; }
+.g-compact-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.g-compact-main .v-title { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.35; }
+.g-edit-row.compact { background: #fbf9f6; }
+.g-edit-label { font-size: 12px; font-weight: 800; color: var(--muted); }
+.g-card > .g-edit-row.compact { margin: 0 18px 18px; }
+.g-compact > .g-edit-row.compact { margin: 0; }
 /* 管理者用：方向性の編集（gacha?edit=1） */
 .g-edit { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
 .g-edit[hidden] { display: none; }
