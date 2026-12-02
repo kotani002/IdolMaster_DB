@@ -159,7 +159,7 @@
   "cv": "藍原ことみ",
   "color": "#a50050",
   "group": "",
-  "count": 37
+  "count": 38
  },
  {
   "id": 48,
@@ -375,7 +375,7 @@
   "cv": "松井恵理子",
   "color": "#9678d3",
   "group": "",
-  "count": 31
+  "count": 32
  },
  {
   "id": 27,
@@ -654,7 +654,7 @@
   "cv": "牧野由依",
   "color": "#da1884",
   "group": "",
-  "count": 28
+  "count": 29
  },
  {
   "id": 70,
@@ -702,13 +702,13 @@
   "count": 0
  },
  {
-  "id": "cg-tokiko",
+  "id": 5777,
   "name": "財前時子",
   "kana": "ざいぜんときこ",
   "cv": "",
   "color": "#7d0837",
   "group": "",
-  "count": 0
+  "count": 1
  },
  {
   "id": 57,
@@ -879,7 +879,7 @@
   "cv": "早見沙織",
   "color": "#47d7ac",
   "group": "",
-  "count": 41
+  "count": 42
  },
  {
   "id": "cg-reiko",
