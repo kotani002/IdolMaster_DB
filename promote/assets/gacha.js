@@ -66,10 +66,16 @@ function overrideOf(b, s) {
   if (EDIT && own(draft, k)) return draft[k];
   return own(DB.tags.songs, k) || own(DB.tags.songs, String(s.id)) || null;
 }
+// 越境曲には必ず付くタグ（自動。手で付け外しはできず、1曲最大5つの数にも入れない。ユーザー判断）
+const CROSSOVER_TAG = "越境";
 function metaOf(b, s) {
   const o = cleanEntry(overrideOf(b, s), b);
-  return { form: o.form ?? autoForm(s), units: o.units ?? realUnits(s), attrs: o.attrs ?? [] };
+  const form = o.form ?? autoForm(s);
+  const attrs = (o.attrs ?? []).filter((a) => a !== CROSSOVER_TAG);
+  return { form, units: o.units ?? realUnits(s), attrs: form === "crossover" ? [CROSSOVER_TAG, ...attrs] : attrs };
 }
+// 手で付けたタグだけ（自動の「越境」を除く。編集画面で使う）
+const ownAttrs = (b, s) => metaOf(b, s).attrs.filter((a) => a !== CROSSOVER_TAG);
 
 // ---------------------------------------------------------------- 状態（この端末に保存）
 const st = { brand: "", form: "all", unit: "", attr: "", passed: new Set(), current: null, results: [], drawCount: 1 };
@@ -158,7 +164,7 @@ function drawFilters() {
       ...[...count].sort((x, y) => y[1] - x[1]).map(([u, n]) => chip(u, n, u === st.unit, () => { st.unit = u; drawFilters(); })));
   }
   // タグ（属性。このブランドで付いている曲があるものだけ）
-  const used = attrsFor(b).filter((a) => playable(b).some((s) => metaOf(b, s).attrs.includes(a)));
+  const used = [CROSSOVER_TAG, ...attrsFor(b)].filter((a) => playable(b).some((s) => metaOf(b, s).attrs.includes(a)));
   if (st.attr && !used.includes(st.attr)) st.attr = "";
   $("#g-attrs-field").hidden = !used.length;
   $("#g-attrs").replaceChildren(
@@ -234,8 +240,9 @@ function metaEl(b, s) {
   return h("div", { class: "g-metas", "data-key": songKey(b, s) },
     kinds.map((t) => h("span", { class: "g-meta" }, t)),
     m.attrs.length || EDIT ? h("span", { class: "g-meta-label" }, "タグ：") : null,
-    m.attrs.length ? m.attrs.map((a) => h("span", { class: "g-meta attr" }, a))
-      : EDIT ? h("span", { class: "g-meta none" }, "未設定") : null);
+    m.attrs.map((a) => h("span", { class: "g-meta attr" + (a === CROSSOVER_TAG ? " auto" : "") }, a)),
+    // 編集画面では、手で付けたタグが無ければ「未設定」も出す（越境曲の自動の「越境」だけのときも）
+    EDIT && !ownAttrs(b, s).length ? h("span", { class: "g-meta none" }, "未設定") : null);
 }
 // 方向性を変えたら、表示中の同じ曲の表示も描き直す
 function refreshMeta(b, s) {
@@ -392,7 +399,7 @@ function editRow(b, s, { compact = false } = {}) {
     return h("button", {
       type: "button", class: "chip" + (on ? " on" : ""), "aria-pressed": String(on),
       onclick: () => {
-        const cur = metaOf(b, s).attrs;
+        const cur = ownAttrs(b, s);
         if (!cur.includes(a) && cur.length >= MAX_ATTRS) { toast(`属性は1曲${MAX_ATTRS}つまでです`); return; }
         setDraft(b, s, { attrs: cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a] });
       },
@@ -415,7 +422,7 @@ function drawEditList() {
   const q = ed.q.trim().toLowerCase();
   const list = (ed.onlyPlayable ? playable(b) : ownList(DB.songs, b))
     .filter((s) => !q || s.title.toLowerCase().includes(q))
-    .filter((s) => !ed.onlyUntagged || !metaOf(b, s).attrs.length);
+    .filter((s) => !ed.onlyUntagged || !ownAttrs(b, s).length);
   const box = $("#g-edit-list");
   box.replaceChildren(
     h("p", { class: "muted small" }, `${list.length}曲`),
