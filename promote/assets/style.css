@@ -706,8 +706,6 @@ a.brand-mark { text-decoration: none; color: inherit; }
 .g-card .card-theme .card-no { font-size: 14px; }
 .g-listen-label { font-size: 12px; font-weight: 800; color: var(--muted); margin-top: 4px; }
 .g-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 18px; }
-.g-passed { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.g-passed:empty { display: none; }
 #g-forms .chip, #g-units .chip, #g-attrs .chip { display: inline-flex; align-items: center; gap: 6px; }
 #g-forms .chip:disabled, #g-units .chip:disabled, #g-attrs .chip:disabled { opacity: .45; cursor: default; }
 .g-field[hidden] { display: none; }

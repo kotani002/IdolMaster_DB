@@ -1,6 +1,6 @@
 // 履修ガチャ（gacha.html）：知らないブランドの曲を、方向性を選んで1曲ずつ引く。その場で試聴して、
 // 気に入ったらサブスク（Apple Music・Spotify・YouTube Music・Amazon Music）で聴く／布教シートに感想を書く。
-//   候補はお試し視聴できる曲（data/previews.json）だけ。「パス」した曲はこの端末では次から出さない（localStorage）。
+//   候補はお試し視聴できる曲（data/previews.json）だけ。
 //
 // 曲の方向性（1曲ごと）：
 //   形式：whole（全体曲）／ unit（ユニット曲）／ solo（ソロ曲）／ crossover（越境曲）  … 書いていなければ曲のデータから自動で決まる
@@ -78,7 +78,7 @@ function metaOf(b, s) {
 const ownAttrs = (b, s) => metaOf(b, s).attrs.filter((a) => a !== CROSSOVER_TAG);
 
 // ---------------------------------------------------------------- 状態（この端末に保存）
-const st = { brand: "", form: "all", unit: "", attr: "", passed: new Set(), current: null, results: [], drawCount: 1 };
+const st = { brand: "", form: "all", unit: "", attr: "", current: null, results: [], drawCount: 1 };
 const DRAW_COUNTS = [1, 5, 10]; // 管理者用の編集画面で選べる、1回に引く曲数
 function loadStore() {
   try {
@@ -86,7 +86,6 @@ function loadStore() {
     if (s && typeof s === "object") {
       if (typeof s.brand === "string") st.brand = s.brand;
       if (FORM_CHOICES.some((f) => f.id === s.form)) st.form = s.form;
-      if (Array.isArray(s.passed)) st.passed = new Set(s.passed.filter((k) => typeof k === "string").slice(-5000));
     }
   } catch {}
   if (EDIT) {
@@ -97,7 +96,7 @@ function loadStore() {
   }
 }
 function saveStore() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify({ brand: st.brand, form: st.form, passed: [...st.passed] })); } catch {}
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ brand: st.brand, form: st.form })); } catch {}
 }
 function saveDraft() {
   try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { toast("下書きを保存できませんでした"); }
@@ -118,8 +117,8 @@ function matches(b, s, { form = st.form, unit = st.unit, attr = st.attr } = {}) 
   if (attr && !m.attrs.includes(attr)) return false;
   return true;
 }
-function candidates(b, cond = {}, { skipPassed = true } = {}) {
-  return playable(b).filter((s) => matches(b, s, cond) && (!skipPassed || !st.passed.has(songKey(b, s))));
+function candidates(b, cond = {}) {
+  return playable(b).filter((s) => matches(b, s, cond));
 }
 
 // ---------------------------------------------------------------- 条件の表示
@@ -173,26 +172,8 @@ function drawFilters() {
     ...used.map((a) => chip(a, candidates(b, { attr: a }).length, a === st.attr, () => { st.attr = a; drawFilters(); })));
   // 件数
   const n = candidates(b).length;
-  $("#g-count").textContent = n ? `候補 ${n}曲（お試し視聴できる曲から）` : "この条件の曲はもうありません";
+  $("#g-count").textContent = n ? `候補 ${n}曲（お試し視聴できる曲から）` : "この条件の曲はありません";
   $("#g-draw").disabled = n === 0;
-  drawPassed();
-}
-
-function drawPassed() {
-  const b = brand(st.brand);
-  const mine = [...st.passed].filter((k) => k.startsWith(`${st.brand}:`)).length;
-  const box = $("#g-passed");
-  box.replaceChildren();
-  if (!b || !mine) return;
-  box.append(`${b.name}でパスした曲：${mine}曲 `,
-    h("button", {
-      type: "button", class: "btn small ghost",
-      onclick: () => {
-        if (!confirm(`${b.name}でパスした${mine}曲を、また出るように戻しますか？`)) return;
-        for (const k of [...st.passed]) if (k.startsWith(`${st.brand}:`)) st.passed.delete(k);
-        saveStore(); drawFilters(); toast("パスした曲を戻しました");
-      },
-    }, "戻す"));
 }
 
 async function selectBrand(id) {
@@ -336,14 +317,6 @@ function resultCard({ brand: b, song: s, track }) {
     ),
     h("div", { class: "g-actions" },
       h("button", { type: "button", class: "btn primary", onclick: draw }, "🎲 もう1曲引く"),
-      h("button", {
-        type: "button", class: "btn",
-        onclick: () => {
-          st.passed.add(songKey(b, s)); saveStore(); drawFilters();
-          toast(`「${s.title}」をパスしました（次から出ません）`);
-          if (candidates(b).length) draw(); else { stopPreview(); $("#g-result").hidden = true; st.current = null; st.results = []; }
-        },
-      }, "パス（もう出さない）"),
       h("a", { class: "btn", href: `sheet#add=${encodeURIComponent(songKey(b, s))}` }, "✎ 布教シートに感想を書く"),
     ),
     // 管理者用の編集画面では、1曲のときもその場で方向性を付けられる
