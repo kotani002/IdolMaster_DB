@@ -716,6 +716,30 @@ a.brand-mark { text-decoration: none; color: inherit; }
 .g-meta-label { font-size: 11px; font-weight: 800; color: var(--muted); margin-left: 4px; }
 .g-meta.attr { background: var(--from); color: var(--from-ink); border-color: transparent; }
 .g-meta.none { background: transparent; border-style: dashed; color: var(--muted); }
+/* 履修した曲（引いた曲を試聴したら記録） */
+.g-studied-badge { flex: none; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--from); color: var(--from-ink); }
+.g-studied-badge[hidden] { display: none; }
+.g-studied-box { margin-top: 16px; }
+.g-studied-box[hidden] { display: none; }
+.g-studied { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.g-studied > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 14px 18px; list-style: none; }
+.g-studied > summary::-webkit-details-marker { display: none; }
+.g-studied > summary::after { content: "▾"; margin-left: auto; color: var(--muted); transition: transform .2s; }
+.g-studied[open] > summary::after { transform: rotate(180deg); }
+.g-studied-title { font-weight: 800; font-size: 16px; }
+.g-studied-n { font-weight: 800; font-size: 13px; color: var(--muted); }
+.g-studied-bar { flex: 1 0 100%; order: 3; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.g-studied-bar > span { display: block; height: 100%; background: var(--from); border-radius: inherit; }
+.g-studied-list { list-style: none; margin: 0; padding: 0 18px; display: flex; flex-direction: column; }
+.g-studied-item { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.g-studied-jk { width: 56px; }
+.g-studied-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.g-studied-main strong { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.g-studied-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.g-studied-del { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; }
+.g-studied-del:hover { color: var(--ink); }
+.g-studied-empty { margin: 0; padding: 0 18px 4px; }
+.g-studied-foot { margin: 0; padding: 10px 18px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; }
 /* 管理者用：1回に引く曲数・複数引いたときの小さなカード */
 #g-draw-count .chip { min-width: 52px; }
 .g-multi-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }

@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261203c">
+<link rel="stylesheet" href="assets/style.css?v=20261204a">
 </head>
 <body class="gacha">
 <div class="boot" role="status" aria-live="polite"><div class="boot-spinner"></div><p>読み込み中…</p></div>
@@ -80,6 +80,9 @@
   <!-- 引いた曲 -->
   <section id="g-result" class="g-result" hidden aria-live="polite"></section>
 
+  <!-- 履修した曲（引いた曲を試聴したら、この端末に記録する） -->
+  <section id="g-studied" class="g-studied-box" hidden></section>
+
   <!-- 管理者用：曲の方向性の編集（gacha?edit=1 のときだけ出す。編集はこの端末の下書きに保存し、song_tags.json に書き出して commit する） -->
   <section id="g-edit" class="sheet-head g-edit" hidden aria-labelledby="g-edit-title"></section>
 
@@ -92,6 +95,6 @@
   </footer>
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="assets/gacha.js?v=20261203k" type="module"></script>
+<script src="assets/gacha.js?v=20261204a" type="module"></script>
 </body>
 </html>

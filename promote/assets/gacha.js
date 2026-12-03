@@ -1,6 +1,6 @@
 // 履修ガチャ（gacha.html）：知らないブランドの曲を、方向性を選んで1曲ずつ引く。その場で試聴して、
 // 気に入ったらサブスク（Apple Music・Spotify・YouTube Music・Amazon Music）で聴く／布教シートに感想を書く。
-//   候補はお試し視聴できる曲（data/previews.json）だけ。
+//   候補はお試し視聴できる曲（data/previews.json）だけ。引いた曲を試聴すると「履修した曲」としてこの端末に記録する（localStorage）。
 //
 // 曲の方向性（1曲ごと）：
 //   形式：whole（全体曲）／ unit（ユニット曲）／ solo（ソロ曲）／ crossover（越境曲）  … 書いていなければ曲のデータから自動で決まる
@@ -102,6 +102,87 @@ function saveDraft() {
   try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { toast("下書きを保存できませんでした"); }
 }
 
+// ---------------------------------------------------------------- 履修した曲（この端末に保存）
+// ガチャで引いた曲の試聴を再生したら「履修した」として記録する（管理者用の編集画面では記録しない）
+const STUDY_KEY = "imas-gacha-studied-v1";
+const STUDY_MAX = 5000;
+const studied = new Map(); // 「ブランド:曲ID」→ 初めて試聴した日時（ms）
+function loadStudied() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STUDY_KEY) || "null");
+    if (s && typeof s === "object" && !Array.isArray(s)) {
+      for (const [k, v] of Object.entries(s).slice(-STUDY_MAX)) {
+        if (/^[a-z0-9]{1,12}:[\w-]{1,40}$/i.test(k) && Number.isFinite(v)) studied.set(k, v);
+      }
+    }
+  } catch {}
+}
+function saveStudied() {
+  try { localStorage.setItem(STUDY_KEY, JSON.stringify(Object.fromEntries([...studied].slice(-STUDY_MAX)))); } catch {}
+}
+function markStudied(key) {
+  if (EDIT || studied.has(key)) return;
+  studied.set(key, Date.now());
+  saveStudied();
+  for (const el of document.querySelectorAll(`.g-studied-badge[data-key="${CSS.escape(key)}"]`)) el.hidden = false;
+  drawStudied();
+}
+const studyBadge = (key) => {
+  const el = h("span", { class: "g-studied-badge", "data-key": key }, "✓ 履修済み");
+  el.hidden = !studied.has(key);
+  return el;
+};
+const songById = (b, id) => ownList(DB.songs, b).find((s) => String(s.id) === id);
+const fmtDate = (t) => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+
+// 選んでいるブランドで履修した曲の一覧（新しい順）
+function drawStudied() {
+  const box = $("#g-studied");
+  const b = brand(st.brand);
+  if (EDIT || !b) { box.hidden = true; return; }
+  const total = playable(b.id).length;
+  const items = [...studied]
+    .filter(([k]) => brandOfKey(k) === b.id)
+    .map(([k, t]) => ({ k, t, s: songById(b.id, k.slice(b.id.length + 1)) }))
+    .filter((x) => x.s)
+    .sort((x, y) => y.t - x.t);
+  const n = items.length;
+  const open = box.querySelector("details")?.open ?? false;
+  box.replaceChildren(h("details", { class: "g-studied", open: open || null },
+    h("summary", {},
+      h("span", { class: "g-studied-title" }, `📖 ${b.short}で履修した曲`),
+      h("span", { class: "g-studied-n" }, `${n} / ${total}曲`),
+      h("span", { class: "g-studied-bar", "aria-hidden": "true" },
+        h("span", { style: { width: `${total ? Math.min(100, (n / total) * 100) : 0}%` } }))),
+    n ? h("ul", { class: "g-studied-list" }, items.map(({ k, t, s }) => h("li", { class: "g-studied-item" },
+      jacketEl(jacketOf(DB.jackets, s.id, b.id), "auto", "g-studied-jk"),
+      h("div", { class: "g-studied-main" },
+        h("strong", {}, s.title),
+        h("span", { class: "muted small" }, [singerNote(s, b.name), `履修 ${fmtDate(t)}`].filter(Boolean).join(" ／ ")),
+        h("div", { class: "g-studied-links" },
+          linkEls(musicLinks(s.title), ["apple", "spotify"]),
+          h("a", { class: "v-link", href: `sheet#add=${encodeURIComponent(k)}` }, "✎ 感想を書く"))),
+      h("button", {
+        type: "button", class: "g-studied-del", title: "この曲の記録を消す", "aria-label": `「${s.title}」の履修の記録を消す`,
+        onclick: () => {
+          studied.delete(k); saveStudied(); drawStudied();
+          for (const el of document.querySelectorAll(`.g-studied-badge[data-key="${CSS.escape(k)}"]`)) el.hidden = true;
+        },
+      }, "×"))))
+      : h("p", { class: "muted small g-studied-empty" }, "引いた曲を試聴すると、ここに記録されます。"),
+    h("p", { class: "muted small g-studied-foot" }, "記録はこの端末（ブラウザ）にだけ保存されます。",
+      n ? h("button", {
+        type: "button", class: "btn small ghost",
+        onclick: () => {
+          if (!confirm(`${b.name}で履修した${n}曲の記録をすべて消しますか？`)) return;
+          for (const { k } of items) studied.delete(k);
+          saveStudied(); drawStudied();
+          for (const el of document.querySelectorAll(".g-studied-badge")) el.hidden = !studied.has(el.dataset.key);
+        },
+      }, "このブランドの記録を消す") : null)));
+  box.hidden = false;
+}
+
 // ---------------------------------------------------------------- 候補
 const brand = (id) => DB.brands.find((b) => b.id === id);
 async function ensureSongs(b) {
@@ -191,6 +272,7 @@ async function selectBrand(id) {
   await ensureSongs(id);
   if (st.brand !== id) return;
   drawFilters();
+  drawStudied();
   if (EDIT) drawEditor();
 }
 
@@ -251,7 +333,7 @@ async function togglePlay(key, url) {
   if (!audio.paused && playingKey.v === key) { await stopPreview(); return; }
   for (const bar of document.querySelectorAll(".g-card .v-progress-bar")) bar.style.width = "0%";
   playingKey.v = key;
-  try { await startPreview(url); } catch (e) { console.error(e); toast("試聴を再生できませんでした"); }
+  try { await startPreview(url); markStudied(key); } catch (e) { console.error(e); toast("試聴を再生できませんでした"); }
   syncPlaying();
 }
 
@@ -299,7 +381,8 @@ function resultCard({ brand: b, song: s, track }) {
   return h("article", { class: "card v-card g-card" + (track?.preview ? " has-preview" : ""), "data-key": key },
     h("div", { class: "card-theme" },
       h("span", { class: "card-no" }, "🎲"),
-      h("span", { class: "v-theme" }, `${br.short}の曲`)),
+      h("span", { class: "v-theme" }, `${br.short}の曲`),
+      EDIT ? null : studyBadge(key)),
     h("div", { class: "card-body" },
       h("div", { class: "v-jacket-wrap" },
         jacketEl(jacketOf(DB.jackets, s.id, b), "auto", "g-reveal"),
@@ -494,6 +577,7 @@ function drawCountChips() {
 // ---------------------------------------------------------------- 起動
 async function init() {
   loadStore();
+  loadStudied();
   let tags;
   [DB.brands, DB.jackets, tags, DB.previews] = await Promise.all([
     getJSON("data/brands.json"),
