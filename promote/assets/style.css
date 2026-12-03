@@ -732,8 +732,11 @@ a.brand-mark { text-decoration: none; color: inherit; }
 .g-studied-bar > span { display: block; height: 100%; background: var(--from); border-radius: inherit; }
 .g-studied-list { list-style: none; margin: 0; padding: 0 18px; display: flex; flex-direction: column; }
 .g-studied-item { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
-.g-studied-jk { width: 56px; }
+.g-studied-item > .g-studied-jk { width: 56px; order: 0; grid-column: 1; grid-row: 1; }
+.g-studied-item > .g-studied-main { grid-column: 2; grid-row: 1; }
+.g-studied-item > .g-studied-del { grid-column: 3; grid-row: 1; }
 .g-studied-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.g-studied-main .muted { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .g-studied-main strong { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
 .g-studied-links { display: flex; flex-wrap: wrap; gap: 6px; }
 .g-studied-del { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; }
