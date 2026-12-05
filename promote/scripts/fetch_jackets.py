@@ -167,8 +167,29 @@ def parse_lantis(page: str, url: str) -> dict | None:
     }
 
 
-def parse_official_wp(page: str, url: str) -> dict | None:
+def parse_official_wp(page: str, url: str) -> dict | list[dict] | None:
     """各ブランド公式ポータル（WordPress）の /discography/<slug>/"""
+    # CINDERELLA MASTER 046-048 のように、1ページに Disc ごとに別のジャケットがある CD は Disc ごとに分ける
+    # （以前はページ最初の画像だけを使い、3人とも1人目（乙倉悠貴）のジャケットになっていた）
+    starts = [m.start() for m in re.finditer(r'<div class="discography-detail__item">', page)]
+    items = [page[a:b] for a, b in zip(starts, starts[1:] + [len(page)])]
+    covers = [re.search(r'discography-detail__album-cover">\s*<img[^>]+src="([^"]+)"', it) for it in items]
+    if len(items) > 1 and all(covers) and len({c.group(1) for c in covers}) == len(items):
+        title = re.search(r"<title>(.*?)</title>", page, re.S)
+        title = text(title.group(1)).split(" | ")[0] if title else ""
+        out = []
+        for it, c in zip(items, covers):
+            d = re.search(r'tracklist-onsale">\s*<span>\s*(\d{4})\.(\d{1,2})\.(\d{1,2})', it)
+            alt = re.search(r'discography-detail__album-cover">\s*<img[^>]+alt="([^"]*)"', it)
+            out.append({
+                "url": url,
+                "title": text(alt.group(1)) if alt and alt.group(1) else title,
+                "jacket": clean_url(c.group(1), url),
+                "date": f"{d.group(1)}-{int(d.group(2)):02d}-{int(d.group(3)):02d}" if d else "9999-99-99",
+                "tracks": [text(t) for t in re.findall(
+                    r'<dl class="discography-detail__tracklist-song">\s*<dt>\s*<span>[^<]*</span>(.*?)</dt>', it, re.S)],
+            })
+        return out
     m = re.search(r'<img[^>]+src="([^"]*/wp-content/uploads/[^"]+)"', page)
     if not m:
         return None
@@ -328,6 +349,8 @@ VERSION_PAREN = re.compile(
 
 def norm(s: str) -> str:
     s = unicodedata.normalize("NFKC", s).lower()
+    # ラテン文字のアクセントは無視（公式は「Cafe」、曲データは「Café」のように表記がゆれる）。かなの濁点はそのまま
+    s = "".join(unicodedata.normalize("NFD", c)[0] if c < "ɐ" else c for c in s)
     s = "".join(c for c in s if unicodedata.category(c)[0] in "LN")
     # カタカナ → ひらがな（表記ゆれ対策）
     return "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in s)
@@ -364,9 +387,11 @@ def song_key(title: str) -> str:
 # サイトのジャケット画面で選べるようにする（例：ムゲンダイグロウアップ！ → FRAME盤 / もふもふえん盤）
 ALT_SERIES = {"sidem": re.compile(r"F[@＠]NTASTIC COMBINATION")}
 # 手で決めた「選べるジャケット」（ブランド → 曲ID → 盤のリスト）。1つ目は jacket_overrides.json の既定と同じにする
-# 他ブランドの曲は「ブランド:曲ID」をキーにする。
-# （876プロのカバー版（Alternative Tracks Collection）で2盤から選べるようにしたが、ユーザー判断でカバー版ごと外した。今は無し）
-MANUAL_ALTS: dict[str, dict[str, list[dict]]] = {}
+# 他ブランドの曲は「ブランド:曲ID」をキーにする。jacket_review.py の「複数パターン」で決めて data/jacket_alts_manual.json に書く。
+# （876プロのカバー版（Alternative Tracks Collection）で2盤から選べるようにしたが、ユーザー判断でカバー版ごと外した）
+_MANUAL_ALTS_FILE = DATA / "jacket_alts_manual.json"
+MANUAL_ALTS: dict[str, dict[str, list[dict]]] = (
+    json.loads(_MANUAL_ALTS_FILE.read_text(encoding="utf-8")) if _MANUAL_ALTS_FILE.exists() else {})
 
 # 越境曲で、ブランド盤のほかに全ブランド共通の盤（THE IDOLM@STER FIVE STARS!!!!! の配信）がある曲。
 # 各ブランドでは「そのブランドの盤（既定）／共通盤」から選べるようにする（ユーザー判断）。曲ID → (共通盤の画像, 盤の名前)
@@ -387,6 +412,9 @@ def write_common_alts(brand: str, songs: list, jackets: dict) -> None:
     ids = {s["id"] for s in songs}
     for sid, (common, cd) in COMMON_ALTS.items():
         key = f"{brand}:{sid}"
+        if key in MANUAL_ALTS.get(brand, {}):  # 見比べページの「複数パターン」で決めた曲はそちらを使う
+            alts[key] = MANUAL_ALTS[brand][key]
+            continue
         own = jackets.get(key)
         if sid not in ids or not own or own == common:
             alts.pop(key, None)
@@ -422,6 +450,7 @@ def write_alts(brand: str, discs: list, songs: list, best: dict) -> None:
                 alts[str(s["id"])] = [{"jacket": j, "label": f"{lb}盤", "cd": t}
                                       for j, (dt, lb, t) in sorted(js.items(), key=lambda kv: (kv[1][0], kv[0]))]
     alts.update(MANUAL_ALTS.get(brand, {}))
+    alts.update({k: v for k, v in MANUAL_ALTS.get("_all", {}).items() if k in ids})
     af.write_text(json.dumps(alts, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     n = sum(1 for k in alts if k in ids)
     if n:
