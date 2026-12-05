@@ -80,8 +80,9 @@ export const NOT_UNIT = new Set(["越境曲", "全体曲", "スターリット�
 export const dropShodai = (n) => n.replace(/\s*[（(]初代[)）]\s*/g, "");
 export function singerNote(s, brandName) {
   if (!s) return "";
-  if ((s.units || []).includes("全体曲")) return `歌：${brandName}全体`;
   const units = (s.units || []).filter((u) => !NOT_UNIT.has(u));
+  // グループごとの全体曲（876プロの vα-liv・ディアリースターズ）は「歌：vα-liv全体」
+  if ((s.units || []).includes("全体曲")) return `歌：${units.length ? units.join("、") : brandName}全体`;
   const names = [...new Set((s.singers || []).map(dropShodai))];
   const list = units.length ? units : names;
   return list.length ? `歌：${list.join("、")}` : "";

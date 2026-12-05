@@ -535,8 +535,9 @@ function idolKana(name) {
 }
 function singerNote(s) {
   // 全体曲は「歌：SideM全体」のようにブランド名＋全体（ユーザー判断）。複数ユニットは「歌：Beit、Jupiter、THE 虎牙道」
-  if ((s.units || []).includes("全体曲")) return `歌：${brand(state.from).name}全体`;
   const units = (s.units || []).filter((u) => !NOT_UNIT.has(u));
+  // グループごとの全体曲（876プロの vα-liv・ディアリースターズ）は「歌：vα-liv全体」
+  if ((s.units || []).includes("全体曲")) return `歌：${units.length ? units.join("、") : brand(state.from).name}全体`;
   // 「姫野かのん（初代）」のような旧キャストでの登録は今の名前にそろえる（「（初代）」は出さない）
   const names = [...new Set((s.singers || []).map(dropShodai))];
   return `歌：${(units.length ? units : names).join("、")}`;

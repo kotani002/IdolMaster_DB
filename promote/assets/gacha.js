@@ -1,6 +1,7 @@
 // 履修ガチャ（gacha.html）：知らないブランドの曲を、方向性を選んで1曲ずつ引く。その場で試聴して、
 // 気に入ったらサブスク（Apple Music・Spotify・YouTube Music・Amazon Music）で聴く／布教シートに感想を書く。
-//   候補はお試し視聴できる曲（data/previews.json）だけ。引いた曲を試聴すると「履修した曲」としてこの端末に記録する（localStorage）。
+//   候補はお試し視聴できる曲（data/previews.json）だけ（876プロだけは、試聴が無くてもジャケットがあれば候補にする）。
+//   引いた曲を試聴すると「履修した曲」としてこの端末に記録する（localStorage。試聴が無い曲は、サブスクのリンクを開いたら記録）。
 //
 // 曲の方向性（1曲ごと）：
 //   形式：whole（全体曲）／ unit（ユニット曲）／ solo（ソロ曲）／ crossover（越境曲）  … 書いていなければ曲のデータから自動で決まる
@@ -14,7 +15,7 @@
 import {
   $, h, getJSON, toast, own, ownList, trackIdOf, jacketOf, singerNote, jacketEl, NOT_UNIT, dropShodai,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
-} from "./common.js?v=20261203a";
+} from "./common.js?v=20261205a";
 
 const STORE_KEY = "imas-gacha-v1";
 const DRAFT_KEY = "imas-gacha-tags-draft-v1";
@@ -28,6 +29,24 @@ const FORM_CHOICES = [
   { id: "solo", label: "ソロ曲" },
   { id: "crossover", label: "ブランドを越えた曲（越境曲）" },
 ];
+// いくつかのグループでできているブランドは、「全体歌唱曲」「ソロ曲」をグループ別に分けて出す（ユーザー判断）。
+// 876プロは vα-liv とディアリースターズの2つ：vα-liv全体歌唱曲・vα-livソロ曲・ディアリ全体歌唱曲・ディアリソロ曲。
+// 全体曲は曲のデータの units（「全体曲」＋グループ名）、ソロ曲は歌唱者がそのグループのメンバーかで分ける
+const FORM_GROUPS = {
+  "876": [
+    { unit: "vα-liv", members: ["レトラ", "上水流宇宙", "灯里愛夏"], whole: "vα-liv全体歌唱曲", solo: "vα-livソロ曲" },
+    { unit: "Dearly Stars", members: ["日高愛", "水谷絵理", "秋月涼"], whole: "ディアリ全体歌唱曲", solo: "ディアリソロ曲" },
+  ],
+};
+const GROUPED_FORMS = ["whole", "solo"];
+const formGroups = (b) => ownList(FORM_GROUPS, b);
+// 全体曲・ソロ曲がどのグループの曲か（グループ別に分けないブランド・形式なら null）
+function groupOf(b, s, m) {
+  if (!GROUPED_FORMS.includes(m.form)) return null;
+  const singers = singersOf(s);
+  return formGroups(b).find((g) => m.units.includes(g.unit)
+    || (m.form === "solo" && singers.length && singers.every((n) => g.members.includes(n)))) || null;
+}
 
 const DB = { brands: [], previews: {}, jackets: {}, tags: { attrs: [], brandAttrs: {}, songs: {} }, songs: {} };
 let draft = {}; // 「ブランド:曲ID」→ 方向性（編集画面の下書き。{} は「自動に戻す」）
@@ -190,11 +209,17 @@ async function ensureSongs(b) {
   if (!own(DB.songs, b)) DB.songs[b] = await getJSON(`data/songs/${b}.json`, [], { cache: "no-cache" });
   return DB.songs[b];
 }
-const playable = (b) => ownList(DB.songs, b).filter((s) => trackIdOf(DB.previews, b, s.id));
+// お試し視聴が無くても、ジャケットがあれば引けるブランド（876プロは配信・試聴の無い曲が多いため：ユーザー判断）
+const JACKET_ONLY_BRANDS = new Set(["876"]);
+const hasPreview = (b, s) => Boolean(trackIdOf(DB.previews, b, s.id));
+const playable = (b) => ownList(DB.songs, b).filter((s) => hasPreview(b, s)
+  || (JACKET_ONLY_BRANDS.has(b) && jacketOf(DB.jackets, s.id, b)));
+const poolNote = (b) => JACKET_ONLY_BRANDS.has(b) ? "お試し視聴できる曲・ジャケットがある曲から" : "お試し視聴できる曲から";
 function matches(b, s, { form = st.form, unit = st.unit, attr = st.attr } = {}) {
   const m = metaOf(b, s);
   if (form !== "all" && m.form !== form) return false;
   if (form === "unit" && unit && !m.units.includes(unit)) return false;
+  if (GROUPED_FORMS.includes(form) && unit && groupOf(b, s, m)?.unit !== unit) return false;
   if (attr && !m.attrs.includes(attr)) return false;
   return true;
 }
@@ -229,9 +254,21 @@ const chip = (label, n, on, onclick) => h("button", {
 
 function drawFilters() {
   const b = st.brand;
+  // 選んでいたタグがこのブランドの曲に無ければ外す（形式の曲数もタグを外した数で出すため、先に外す）
+  if (st.attr && !playable(b).some((s) => metaOf(b, s).attrs.includes(st.attr))) st.attr = "";
   // 形式
-  $("#g-forms").replaceChildren(...FORM_CHOICES.map((f) => chip(f.label, candidates(b, { form: f.id, unit: "", attr: st.attr }).length,
-    f.id === st.form, () => { st.form = f.id; st.unit = ""; saveStore(); drawFilters(); })));
+  // （グループ別に分けるブランドは「全体歌唱曲」「ソロ曲」の代わりにグループ別のボタンを出し、0曲の形式は出さない）
+  const groups = formGroups(b);
+  const others = FORM_CHOICES.filter((f) => !["all", ...GROUPED_FORMS].includes(f.id) && candidates(b, { form: f.id, unit: "", attr: "" }).length);
+  if (groups.length && (GROUPED_FORMS.includes(st.form) ? !groups.some((g) => g.unit === st.unit)
+    : st.form !== "all" && !others.some((f) => f.id === st.form))) { st.form = "all"; st.unit = ""; }
+  const formChip = (label, form, unit) => chip(label, candidates(b, { form, unit, attr: st.attr }).length,
+    st.form === form && st.unit === unit, () => { st.form = form; st.unit = unit; saveStore(); drawFilters(); });
+  $("#g-forms").replaceChildren(...(groups.length
+    ? [formChip("おまかせ", "all", ""),
+      ...groups.flatMap((g) => [formChip(g.whole, "whole", g.unit), formChip(g.solo, "solo", g.unit)]),
+      ...others.map((f) => formChip(f.label, f.id, ""))]
+    : FORM_CHOICES.map((f) => formChip(f.label, f.id, ""))));
   // ユニット（形式がユニット曲のとき。候補の曲が多い順）
   const unitField = $("#g-units-field");
   unitField.hidden = st.form !== "unit";
@@ -244,16 +281,17 @@ function drawFilters() {
       chip("すべて", all, !st.unit, () => { st.unit = ""; drawFilters(); }),
       ...[...count].sort((x, y) => y[1] - x[1]).map(([u, n]) => chip(u, n, u === st.unit, () => { st.unit = u; drawFilters(); })));
   }
-  // タグ（属性。このブランドで付いている曲があるものだけ）
-  const used = [CROSSOVER_TAG, ...attrsFor(b)].filter((a) => playable(b).some((s) => metaOf(b, s).attrs.includes(a)));
-  if (st.attr && !used.includes(st.attr)) st.attr = "";
+  // タグ（属性）。いまの形式・ユニットの条件で当てはまる曲があるタグだけ出す（0曲で押せないタグは出さない：ユーザー判断）。
+  // 選んでいるタグは、0曲になっても外せるように出しておく
+  const used = [CROSSOVER_TAG, ...attrsFor(b)].map((a) => [a, candidates(b, { attr: a }).length])
+    .filter(([a, n]) => n > 0 || a === st.attr);
   $("#g-attrs-field").hidden = !used.length;
   $("#g-attrs").replaceChildren(
     chip("指定なし", candidates(b, { attr: "" }).length, !st.attr, () => { st.attr = ""; drawFilters(); }),
-    ...used.map((a) => chip(a, candidates(b, { attr: a }).length, a === st.attr, () => { st.attr = a; drawFilters(); })));
+    ...used.map(([a, n]) => chip(a, n, a === st.attr, () => { st.attr = a; drawFilters(); })));
   // 件数
   const n = candidates(b).length;
-  $("#g-count").textContent = n ? `候補 ${n}曲（お試し視聴できる曲から）` : "この条件の曲はありません";
+  $("#g-count").textContent = n ? `候補 ${n}曲（${poolNote(b)}）` : "この条件の曲はありません";
   $("#g-draw").disabled = n === 0;
 }
 
@@ -300,7 +338,9 @@ async function draw() {
 // 曲の方向性の表示：形式・ユニット名と、タグ（属性）。編集画面では属性が無いときも「未設定」と出す
 function metaEl(b, s) {
   const m = metaOf(b, s);
-  const kinds = [m.form ? FORMS[m.form] : "", ...(m.form === "unit" ? m.units : [])].filter(Boolean);
+  // グループ別の全体曲・ソロ曲は「全体曲」「ソロ曲」＋グループ名（vα-liv など）
+  const group = groupOf(b, s, m);
+  const kinds = [m.form ? FORMS[m.form] : "", ...(m.form === "unit" ? m.units : group ? [group.unit] : [])].filter(Boolean);
   return h("div", { class: "g-metas", "data-key": songKey(b, s) },
     kinds.map((t) => h("span", { class: "g-meta" }, t)),
     m.attrs.length || EDIT ? h("span", { class: "g-meta-label" }, "タグ：") : null,
@@ -365,7 +405,7 @@ function compactCard({ brand: b, song: s, track }) {
         h("div", { class: "v-singers" }, singerNote(s, brand(b).name)),
         metaEl(b, s),
         track?.preview ? h("div", { class: "v-progress", "aria-hidden": "true" }, h("span", { class: "v-progress-bar" }))
-          : h("span", { class: "v-nopreview" }, "試聴を読み込めませんでした"),
+          : h("span", { class: "v-nopreview" }, hasPreview(b, s) ? "試聴を読み込めませんでした" : "この曲はお試し視聴がありません"),
         h("div", { class: "v-links" }, linkEls(musicLinks(s.title, track), ["apple", "spotify"])))),
     editRow(b, s, { compact: true }));
 }
@@ -393,9 +433,11 @@ function resultCard({ brand: b, song: s, track }) {
           note ? h("div", { class: "v-singers" }, note) : null,
           metaEl(b, s)),
         track?.preview ? h("div", { class: "v-progress", "aria-hidden": "true" }, bar)
-          : h("span", { class: "v-nopreview" }, "試聴を読み込めませんでした"),
+          : h("span", { class: "v-nopreview" }, hasPreview(b, s) ? "試聴を読み込めませんでした" : "この曲はお試し視聴がありません"),
         h("div", { class: "g-listen-label" }, "気に入ったら、サブスクで聴いてみよう"),
-        h("div", { class: "v-links" }, linkEls(musicLinks(s.title, track))),
+        // 試聴が無い曲は、サブスクのリンクを開いたら「履修した」として記録する
+        h("div", { class: "v-links", onclick: (e) => { if (!track?.preview && e.target.closest("a")) markStudied(key); } },
+          linkEls(musicLinks(s.title, track))),
       ),
     ),
     h("div", { class: "g-actions" },
