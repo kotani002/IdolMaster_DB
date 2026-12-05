@@ -89,6 +89,10 @@ PREVIEW_OVERRIDES = {
     "9760": 1779614260,     # Clean.Clean up（コメティック / ECHOES 08）。ユーザー指定
     "11327": 1818073120,    # GET OVER（ストレイライト / 円環 -Halo around- 02）。ユーザー指定
     "11392": 1830422653,    # Swing it!（ノクチル / 円環 -Halo around- 04）。ユーザー指定
+    "7487": 1785015325,     # Migratory Echoes（全体曲 / ECHOES 09）。ユーザー指定
+                            # （自動ではユニット版（アンティーカ Ver.）を拾ってしまう。歌唱者・ユニットの登録が無く、先に見つかるため）
+    "67": 1440570250,       # き・ま・ぐ・れ☆Café au lait!（CINDERELLA MASTER 033 宮本フレデリカ）。ユーザー指定
+                            # （以前は GAME VERSION を拾っていた。Apple では「Cafe」とアクセント無しで登録されているため）
 }
 
 

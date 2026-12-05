@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ジャケット見比べ（既存 / Apple Music）</title>
+<style>
+  :root { --bg:#f4f4f6; --card:#fff; --line:#ddd; --text:#222; --sub:#666; --keep:#2f6fd6; --apple:#d63f5c; --hold:#b8860b; --multi:#7b3fc4; --focus:#ffb300; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Hiragino Sans", "Yu Gothic UI", sans-serif; background:var(--bg); color:var(--text); }
+  header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); padding:10px 16px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+  header h1 { font-size:16px; margin:0 8px 0 0; }
+  #fold { margin-left:auto; }
+  header.folded { padding:4px 16px; }
+  header.folded > :not(h1):not(#progress):not(#fold):not(#undo):not(#recentBtn) { display:none; }
+  #undo:disabled { opacity:.45; }
+  #recent { position:fixed; top:0; right:0; bottom:0; width:min(420px, 100%); background:#fff; z-index:15; box-shadow:-4px 0 16px #0003; display:none; flex-direction:column; }
+  #recent.show { display:flex; }
+  #recent h2 { font-size:15px; margin:0; padding:12px 14px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:8px; }
+  #recent h2 button { margin-left:auto; }
+  #recent .rl { overflow:auto; padding:6px 10px; }
+  #recent .rr { display:flex; gap:8px; align-items:center; padding:6px 4px; border-bottom:1px solid #eee; font-size:13px; }
+  #recent .rr img { width:40px; height:40px; object-fit:cover; border-radius:4px; background:#eee; }
+  #recent .rr .t { flex:1; min-width:0; }
+  #recent .rr .t a { color:inherit; }
+  #recent .rr .c { font-size:11px; font-weight:700; }
+  #recent .rr button { font:inherit; font-size:12px; padding:3px 8px; }
+  #recent .note { font-size:12px; color:var(--sub); padding:8px 14px; }
+  .btns button.undo1 { flex:0 0 auto; color:#c62828; }
+  header select, header input, header button { font:inherit; font-size:13px; padding:4px 8px; }
+  #progress { font-size:13px; color:var(--sub); }
+  #progress b { color:var(--text); }
+  .help { font-size:12px; color:var(--sub); width:100%; }
+  kbd { border:1px solid #bbb; border-bottom-width:2px; border-radius:3px; padding:0 4px; font-size:11px; background:#fafafa; }
+  main { padding:16px; display:grid; grid-template-columns:repeat(auto-fill, minmax(460px, 1fr)); gap:14px; }
+  .card { background:var(--card); border:2px solid var(--line); border-radius:10px; padding:10px 12px; scroll-margin:120px; }
+  .card.focus { border-color:var(--focus); box-shadow:0 0 0 3px #ffb30044; }
+  .card.c-apple { background:#fff5f7; } .card.c-keep { background:#f3f7ff; } .card.c-hold { background:#fffbea; } .card.c-multi { background:#f7f2ff; }
+  .mlist { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; font-size:11px; color:var(--multi); }
+  .mlist span { display:flex; align-items:center; gap:4px; }
+  .mlist img { width:28px; height:28px; object-fit:cover; border-radius:3px; }
+  .card.hidden { display:none; }
+  .ttl { font-weight:700; font-size:15px; }
+  .ttl a { color:inherit; text-decoration:none; }
+  .meta { font-size:12px; color:var(--sub); margin-top:2px; }
+  .tag { display:inline-block; font-size:11px; padding:0 6px; border-radius:8px; background:#eee; margin-left:4px; vertical-align:1px; }
+  .tag.warn { background:#ffe2b8; }
+  .sim { float:right; font-size:12px; font-weight:700; }
+  .sim.same { color:#1a8f3c; } .sim.near { color:#a67c00; } .sim.diff { color:#c62828; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; }
+  .side { border:3px solid transparent; border-radius:8px; padding:4px; cursor:pointer; }
+  .side img { width:100%; aspect-ratio:1; object-fit:contain; background:#eee; border-radius:4px; display:block; }
+  .side .lab { font-size:12px; font-weight:700; margin:4px 0 2px; }
+  .side .src { font-size:11px; color:var(--sub); word-break:break-all; line-height:1.35; max-height:3em; overflow:hidden; }
+  .c-keep .side.keep { border-color:var(--keep); }
+  .c-apple .side.apple { border-color:var(--apple); }
+  .side.keep .lab { color:var(--keep); } .side.apple .lab { color:var(--apple); }
+  .btns { display:flex; gap:6px; margin-top:8px; }
+  .btns button { flex:1; font:inherit; font-size:13px; padding:6px; border-radius:6px; border:1px solid #ccc; background:#fafafa; cursor:pointer; }
+  .btns button.on.keep { background:var(--keep); color:#fff; border-color:var(--keep); }
+  .btns button.on.apple { background:var(--apple); color:#fff; border-color:var(--apple); }
+  .btns button.on.hold { background:var(--hold); color:#fff; border-color:var(--hold); }
+  .btns button.on.pickb { background:var(--apple); color:#fff; border-color:var(--apple); }
+  .btns button.on.multi { background:var(--multi); color:#fff; border-color:var(--multi); }
+  #multi { position:fixed; inset:0; background:#0008; display:none; z-index:20; align-items:center; justify-content:center; padding:16px; }
+  #multi.show { display:flex; }
+  #multi .box { background:#fff; border-radius:10px; width:min(960px, 100%); max-height:100%; display:flex; flex-direction:column; }
+  #multi h2 { font-size:16px; margin:0; padding:12px 16px 4px; }
+  #multi .hint { font-size:12px; color:var(--sub); margin:0; padding:0 16px 8px; }
+  #multi .cands { overflow:auto; padding:8px 16px; display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:10px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .cand { border:2px solid var(--line); border-radius:8px; padding:6px; font-size:12px; }
+  .cand.use { border-color:var(--multi); background:#f7f2ff; }
+  .cand img { width:100%; aspect-ratio:1; object-fit:contain; background:#eee; border-radius:4px; display:block; cursor:pointer; }
+  .cand .row { display:flex; gap:8px; align-items:center; margin-top:4px; }
+  .cand .lab { width:100%; font:inherit; padding:3px 5px; margin-top:4px; }
+  .cand .src { color:var(--sub); word-break:break-all; line-height:1.35; margin-top:3px; max-height:4em; overflow:hidden; }
+  #multi .add, #multi .foot { display:flex; gap:6px; padding:8px 16px; flex-wrap:wrap; align-items:center; }
+  #multi .add input { font:inherit; font-size:13px; padding:4px 6px; flex:1; min-width:160px; }
+  #multi button { font:inherit; font-size:13px; padding:5px 10px; }
+  .cand .pick { display:none; width:100%; margin-top:4px; background:var(--apple); color:#fff; border:1px solid var(--apple); border-radius:5px; }
+  #multi.pick .cand .row, #multi.pick .cand .lab, #multi.pick .add, #multi.pick #mSave, #multi.pick #mClear { display:none; }
+  #multi.pick .cand .pick { display:block; }
+  #multi.pick .cand.now { border-color:var(--apple); background:#fff5f7; }
+  #multi .foot .sp { flex:1; color:#c62828; font-size:13px; font-weight:700; }
+  #mSave { background:var(--multi); color:#fff; border:1px solid var(--multi); border-radius:5px; }
+  #zoom { position:fixed; inset:0; background:#000c; display:none; z-index:10; align-items:center; justify-content:center; gap:20px; padding:20px; }
+  #zoom.show { display:flex; }
+  #zoom figure { margin:0; color:#fff; text-align:center; font-size:14px; }
+  #zoom img { max-width:44vw; max-height:85vh; background:#333; }
+  #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#333; color:#fff; padding:8px 14px; border-radius:6px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:30; }
+  #toast.show { opacity:1; }
+  #empty { padding:40px; text-align:center; color:var(--sub); grid-column:1/-1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ジャケット見比べ</h1>
+  <span id="progress"></span>
+  <button id="undo" disabled title="直前に決めた内容を元に戻す（Ctrl+Z）">↶ 元に戻す</button>
+  <button id="recentBtn" title="最近決めた曲を一覧で見て、取り消す">最近決めた曲</button>
+  <button id="fold" title="絞り込み・操作の欄をたたむ／広げる（キー：H）">▲ たたむ</button>
+  <select id="fStatus">
+    <option value="todo">未決定だけ</option>
+    <option value="all">すべて</option>
+    <option value="apple">Apple にした</option>
+    <option value="keep">既存のまま</option>
+    <option value="hold">保留</option>
+    <option value="multi">複数パターン</option>
+  </select>
+  <select id="fBrand"><option value="">全ブランド</option></select>
+  <select id="fSim">
+    <option value="">似ている度：すべて</option>
+    <option value="same">ほぼ同じ（95%〜）</option>
+    <option value="near">少し違う（80〜95%）</option>
+    <option value="diff">違う（〜80%）</option>
+  </select>
+  <select id="sort">
+    <option value="">並び：既定</option>
+    <option value="diff">違いが大きい順</option>
+    <option value="same">似ている順</option>
+  </select>
+  <input id="q" type="search" placeholder="曲名・アルバムで絞り込み" size="18">
+  <button id="calcAll" title="表示中の全曲の画像を読み込んで似ている度を出します">似ている度を全部計算</button>
+  <span style="font-size:13px">似ている度 <input id="bulkMin" type="number" min="50" max="100" value="90" style="width:4em">% 以上の</span>
+  <button id="bulk" title="表示中で、似ている度が左の値以上の未決定曲をまとめて Apple にします">表示中の未決定を Apple に</button>
+  <div class="help">
+    クリック or キー：<kbd>1</kbd>/<kbd>←</kbd> 既存のまま　<kbd>2</kbd>/<kbd>→</kbd> Apple にする　<kbd>3</kbd> 保留　<kbd>4</kbd> 複数パターン　<kbd>5</kbd> Apple から選ぶ　<kbd>0</kbd> 取り消し　<kbd>Ctrl</kbd>+<kbd>Z</kbd> 元に戻す　<kbd>J</kbd>/<kbd>K</kbd> 次/前　<kbd>Space</kbd> 拡大　<kbd>H</kbd> この欄をたたむ。
+    決めた内容はすぐ scripts/jacket_review_decisions.json に保存されます。似ている度は小さく縮めた画像の色の差なので目安です。
+  </div>
+</header>
+<main id="list"></main>
+<div id="zoom"></div>
+<div id="recent">
+  <h2>最近決めた曲 <button id="recentClose">閉じる</button></h2>
+  <div class="rl"></div>
+  <div class="note">新しい順に 100 曲まで。決めた時刻を記録するようにした後の分だけ出ます。それより前に決めた曲は、上の「すべて」にして曲名で探し、カードの「取り消し」を押してください。</div>
+</div>
+<div id="multi">
+  <div class="box">
+    <h2></h2>
+    <p class="hint">盤ごとにジャケットが違う曲は、使うジャケットにチェックを入れ、サイトで選ぶときに出る名前（例：A盤・B盤）を付けてください。「既定」がサイトで最初に使われるジャケットです。
+      候補に無いジャケットは、画像の URL を貼り付けて追加できます。画像をクリックすると選ぶ／外すが切り替わります。</p>
+    <div class="cands"></div>
+    <div class="add">
+      <input id="mUrl" type="url" placeholder="ジャケット画像の URL（https://…）">
+      <input id="mCd" placeholder="盤の名前（CD名）">
+      <button id="mAdd">候補に追加</button>
+    </div>
+    <div class="foot">
+      <button id="mClear">複数パターンを取り消す</button>
+      <span class="sp"></span>
+      <button id="mCancel">キャンセル</button>
+      <button id="mSave">保存</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+// ヘッダーをたたむ（状態はこのブラウザに覚えておく）
+function setFold(on) {
+  document.querySelector("header").classList.toggle("folded", on);
+  document.getElementById("fold").textContent = on ? "▼ 広げる" : "▲ たたむ";
+  localStorage.setItem("jacketReviewFold", on ? "1" : "");
+}
+document.getElementById("fold").addEventListener("click", () => setFold(!document.querySelector("header").classList.contains("folded")));
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "h" || e.key === "H") && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) setFold(!document.querySelector("header").classList.contains("folded"));
+});
+setFold(!!localStorage.getItem("jacketReviewFold"));
+
+const BRAND = { as:"765AS", cg:"シンデレラ", ml:"ミリオン", sc:"シャニマス", sidem:"SideM", gm:"学マス", "876":"876", "961":"961" };
+const LABEL = { keep:"既存のまま", apple:"Apple にする", hold:"保留", multi:"複数パターン" };
+let items = [], dec = {}, cards = new Map(), focusKey = null;
+const $ = (s) => document.querySelector(s);
+const img = (u) => "/img?u=" + encodeURIComponent(u);
+const host = (u) => { try { return new URL(u).host; } catch { return u; } };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+// 決めた後に既存 or Apple のジャケットが変わった曲は決め直し
+// 複数パターンは、既存が決めたときのまま（または apply で1つ目にした後）なら有効
+const choiceOf = (it) => {
+  const d = dec[it.key];
+  if (!d) return null;
+  if (d.choice === "multi") return d.current === it.current || d.alts?.[0]?.jacket === it.current ? "multi" : null;
+  // Apple の別の盤から選んだもの（base は選んだときのお試し視聴の盤のジャケット）
+  return d.current === it.current && (d.apple === it.apple || (d.base && d.base === it.apple)) ? d.choice : null;
+};
+
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 1600); }
+
+// 元に戻す：保存する前の内容を積んでおく（shadow はサーバーに保存済みの内容）
+let shadow = {};
+const undoStack = [];
+async function post(list, record = true) {
+  const now = new Date().toISOString();
+  if (record) {
+    undoStack.push(list.map((x) => ({ key: x.key, prev: shadow[x.key] ? { ...shadow[x.key] } : null })));
+    if (undoStack.length > 200) undoStack.shift();
+  }
+  list.forEach((x) => { if (x.choice) { shadow[x.key] = { ...x, at: now }; delete shadow[x.key].key; if (dec[x.key]) dec[x.key].at = now; } else delete shadow[x.key]; });
+  $("#undo").disabled = !undoStack.length;
+  if ($("#recent").classList.contains("show")) drawRecent();
+  const r = await fetch("/decide", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ decisions: list }) });
+  if (!r.ok) toast("保存に失敗しました（serve は動いていますか？）");
+}
+const itemOf = (key) => items.find((x) => x.key === key);
+function repaint(keys) {
+  keys.forEach((k) => { const it = itemOf(k); if (it) paint(it); });
+  applyFilter();
+}
+function undo() {
+  const step = undoStack.pop();
+  if (!step) return toast("元に戻せる操作はありません");
+  step.forEach(({ key, prev }) => { if (prev) dec[key] = { ...prev }; else delete dec[key]; });
+  post(step.map(({ key, prev }) => prev ? { key, ...prev } : { key, choice: null }), false);
+  repaint(step.map((x) => x.key));
+  const it = itemOf(step[0].key);
+  if (it && !cards.get(it.key).classList.contains("hidden")) setFocus(it.key);
+  toast(step.length > 1 ? `${step.length} 曲を元に戻しました` : `「${it?.title || step[0].key}」を元に戻しました`);
+}
+// 取り消し（未決定に戻す）
+function clearDec(key) {
+  const it = itemOf(key);
+  if (!dec[key]) return;
+  delete dec[key];
+  post([{ key, choice: null }]);
+  repaint([key]);
+  toast(`「${it?.title || key}」を未決定に戻しました（元に戻す: Ctrl+Z）`);
+}
+const CHOICE_TEXT = { apple:"Apple にする", keep:"既存のまま", hold:"保留", multi:"複数パターン" };
+function drawRecent() {
+  const list = Object.entries(dec).filter(([, d]) => d.at).sort((a, b) => b[1].at.localeCompare(a[1].at)).slice(0, 100);
+  const box = $("#recent .rl");
+  box.innerHTML = list.length ? "" : `<div class="note">まだありません</div>`;
+  for (const [key, d] of list) {
+    const it = itemOf(key);
+    const pic = d.choice === "multi" ? d.alts?.[0]?.jacket : d.choice === "apple" ? d.apple : d.current;
+    const t = new Date(d.at);
+    const row = document.createElement("div");
+    row.className = "rr";
+    row.innerHTML = `<img alt="" src="${esc(pic && (it && (pic === it.current || pic === it.apple) ? img(pic) : pic))}">
+      <div class="t"><a href="#" class="go">${esc(d.title || key)}</a><br>
+        <span class="c" style="color:var(--${d.choice === "multi" ? "multi" : d.choice})">${esc(CHOICE_TEXT[d.choice] || d.choice)}${d.base ? "（別の盤）" : ""}</span>
+        <span style="color:var(--sub);font-size:11px"> ・ ${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}${it ? "" : " ・ 一覧に無い曲"}</span></div>
+      <button class="cl">取り消す</button>`;
+    row.querySelector(".cl").addEventListener("click", () => clearDec(key));
+    row.querySelector(".go").addEventListener("click", (e) => {
+      e.preventDefault();
+      if (!it) return;
+      $("#fStatus").value = "all"; $("#q").value = ""; applyFilter();
+      setFocus(key);
+    });
+    box.appendChild(row);
+  }
+}
+$("#undo").addEventListener("click", undo);
+$("#recentBtn").addEventListener("click", () => { $("#recent").classList.toggle("show"); drawRecent(); });
+$("#recentClose").addEventListener("click", () => $("#recent").classList.remove("show"));
+
+function decide(it, choice, advance = true) {
+  if (choice) dec[it.key] = { choice, title: it.title, current: it.current, apple: it.apple, album: it.album };
+  else delete dec[it.key];
+  post([{ key: it.key, choice, title: it.title, current: it.current, apple: it.apple, album: it.album }]);
+  paint(it);
+  progress();
+  if (advance && choice) {
+    const vis = visible(), i = vis.findIndex((x) => x.key === it.key);
+    const next = vis.slice(i + 1).find((x) => !choiceOf(x)) || vis[i + 1];
+    if ($("#fStatus").value !== "all" && !match(it)) cards.get(it.key).classList.add("hidden");
+    if (next) setFocus(next.key);
+  }
+}
+
+function simClass(s) { return s == null ? "" : s >= 0.95 ? "same" : s >= 0.8 ? "near" : "diff"; }
+
+// カードの Apple 側に出すジャケット（別の盤を選んだ曲はそれ）
+const appleOf = (it) => choiceOf(it) === "apple" && dec[it.key].base ? dec[it.key] : null;
+
+function paint(it) {
+  const el = cards.get(it.key), c = choiceOf(it);
+  const pk = appleOf(it), aimg = el.querySelector(".side.apple img");
+  const want = img(pk ? pk.apple : it.apple);
+  if (aimg.getAttribute("src") !== want) aimg.setAttribute("src", want);
+  el.querySelector(".side.apple .lab").textContent = pk ? "Apple Music（別の盤を選択）" : "Apple Music";
+  el.querySelector(".side.apple .pickd").textContent = pk ? pk.album : "";
+  el.className = "card" + (c ? " c-" + c : "") + (focusKey === it.key ? " focus" : "") + (el.classList.contains("hidden") ? " hidden" : "");
+  el.querySelectorAll(".btns button").forEach((b) => b.classList.toggle("on",
+    b.classList.contains("undo1") ? false : b.classList.contains("pickb") ? !!pk : b.classList.contains("multi") ? c === "multi" : b.dataset.c === c && !(c === "apple" && pk)));
+  el.querySelector("button.undo1").style.display = dec[it.key] ? "" : "none";
+  const ml = el.querySelector(".mlist");
+  ml.innerHTML = c === "multi" ? dec[it.key].alts.map((a, i) => `<span><img src="${esc(a.jacket)}" alt="">${esc(a.label)}${i ? "" : "（既定）"}</span>`).join("") : "";
+  const s = el.querySelector(".sim");
+  if (it.sim != null) { s.className = "sim " + simClass(it.sim); s.textContent = `似ている度 ${Math.round(it.sim * 100)}%`; }
+}
+
+function card(it) {
+  const el = document.createElement("div");
+  el.className = "card";
+  el.dataset.key = it.key;
+  const tags = [
+    it.manual ? `<span class="tag warn" title="${esc(it.cd)}">手で指定済み</span>` : "",
+    it.alts ? `<span class="tag" title="サイトで公式の別の盤から選べる曲">別盤 ${it.alts}</span>` : "",
+    it.game ? `<span class="tag" title="お試し視聴は ${esc(it.game)}。ジャケットは元の CD 版で比べている">視聴は GAME VERSION</span>` : "",
+  ].join("");
+  el.innerHTML = `
+    <span class="sim"></span>
+    <div class="ttl"><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)}</a>${tags}</div>
+    <div class="meta">${esc(BRAND[it.brand] || it.brand || "")} ・ ${esc(it.key)}${it.singers.length ? " ・ " + esc(it.singers.slice(0, 6).join("、")) + (it.singers.length > 6 ? " ほか" : "") : ""}</div>
+    <div class="pair">
+      <div class="side keep" data-c="keep">
+        <img loading="lazy" alt="">
+        <div class="lab">既存</div>
+        <div class="src">${esc(host(it.current))}${it.cd ? "<br>" + esc(it.cd) : ""}</div>
+      </div>
+      <div class="side apple" data-c="apple">
+        <img loading="lazy" alt="">
+        <div class="lab">Apple Music</div>
+        <div class="src"><a href="${esc(it.trackUrl)}" target="_blank" rel="noopener">${esc(it.album)}</a><br>${esc(it.date)} ・ ${esc(it.artist)}</div>
+        <div class="src pickd" style="color:var(--apple);font-weight:700"></div>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="keep" data-c="keep">既存のまま</button>
+      <button class="apple" data-c="apple">Apple にする</button>
+      <button class="hold" data-c="hold">保留</button>
+      <button class="pickb" title="Apple Music で見つかった盤のジャケットから1つ選んで使う（キー：5）">Apple から選ぶ…</button>
+      <button class="multi" title="盤ごとに違うジャケットを複数登録する（キー：4）">複数パターン…</button>
+      <button class="undo1" title="この曲を未決定に戻す（キー：0）">取り消し</button>
+    </div>
+    <div class="mlist"></div>`;
+  const [a, b] = el.querySelectorAll("img");
+  a.src = img(it.current);
+  b.src = img(it.apple);
+  let n = 0;
+  const done = () => { if (++n === 2) { it.sim = similarity(a, b); paint(it); } };
+  [a, b].forEach((x) => { x.addEventListener("load", done); x.addEventListener("error", () => { x.alt = "読み込めません"; }); });
+  el.addEventListener("click", (e) => {
+    if (e.target.closest("a")) return;
+    setFocus(it.key, false);
+    if (e.target.closest("button.multi")) return openMulti(it);
+    if (e.target.closest("button.pickb")) return openMulti(it, true);
+    if (e.target.closest("button.undo1")) return clearDec(it.key);
+    const t = e.target.closest("[data-c]");
+    if (t && t.tagName !== "BUTTON" && t.dataset.c === "apple" && appleOf(it)) return;  // 別の盤を選んだまま
+    if (t) decide(it, choiceOf(it) === t.dataset.c && t.tagName === "BUTTON" ? null : t.dataset.c);
+  });
+  return el;
+}
+
+// 24x24 に縮めて（正方形に切り抜き）色の平均の差を見る
+const cv = document.createElement("canvas"); cv.width = cv.height = 24;
+const cx = cv.getContext("2d", { willReadFrequently: true });
+function pixels(im) {
+  const w = im.naturalWidth, h = im.naturalHeight, s = Math.min(w, h);
+  cx.clearRect(0, 0, 24, 24);
+  cx.drawImage(im, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 24, 24);
+  return cx.getImageData(0, 0, 24, 24).data;
+}
+function similarity(a, b) {
+  try {
+    const p = pixels(a), q = pixels(b);
+    let d = 0;
+    for (let i = 0; i < p.length; i += 4) d += Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]);
+    return Math.max(0, 1 - d / (p.length / 4 * 3) / 96);
+  } catch { return null; }
+}
+
+function match(it) {
+  const st = $("#fStatus").value, br = $("#fBrand").value, sm = $("#fSim").value, q = $("#q").value.trim().toLowerCase();
+  const c = choiceOf(it);
+  if (st === "todo" && c) return false;
+  if (st !== "todo" && st !== "all" && c !== st) return false;
+  if (br && it.brand !== br) return false;
+  if (sm && simClass(it.sim) !== sm) return false;
+  if (q && !`${it.title} ${it.album} ${it.key}`.toLowerCase().includes(q)) return false;
+  return true;
+}
+
+function visible() { return order().filter((it) => !cards.get(it.key).classList.contains("hidden")); }
+
+function order() {
+  const s = $("#sort").value;
+  if (!s) return items;
+  const v = (it) => it.sim == null ? (s === "diff" ? 2 : -1) : it.sim;
+  return [...items].sort((a, b) => s === "diff" ? v(a) - v(b) : v(b) - v(a));
+}
+
+function applyFilter() {
+  const list = $("#list");
+  let shown = 0;
+  for (const it of order()) {
+    const el = cards.get(it.key), ok = match(it);
+    el.classList.toggle("hidden", !ok);
+    list.appendChild(el);
+    if (ok) shown++;
+  }
+  $("#empty")?.remove();
+  if (!shown) list.insertAdjacentHTML("beforeend", `<div id="empty">該当する曲はありません</div>`);
+  const vis = visible();
+  if (!vis.some((x) => x.key === focusKey) && vis[0]) setFocus(vis[0].key, false);
+  progress();
+}
+
+function progress() {
+  const n = { apple:0, keep:0, hold:0, multi:0 };
+  items.forEach((it) => { const c = choiceOf(it); if (c) n[c]++; });
+  const done = n.apple + n.keep + n.hold + n.multi;
+  $("#progress").innerHTML = `決定 <b>${done}</b> / ${items.length}（Apple ${n.apple}・既存 ${n.keep}・複数 ${n.multi}・保留 ${n.hold}）表示 ${visible().length}`;
+}
+
+function setFocus(key, scroll = true) {
+  const prev = cards.get(focusKey);
+  prev?.classList.remove("focus");
+  focusKey = key;
+  const el = cards.get(key);
+  el.classList.add("focus");
+  if (scroll) el.scrollIntoView({ block:"nearest", behavior:"smooth" });
+}
+
+function zoom(it) {
+  const z = $("#zoom");
+  if (z.classList.contains("show")) { z.classList.remove("show"); return; }
+  z.innerHTML = `<figure><img src="${img(it.current)}"><figcaption>既存（${esc(host(it.current))}）</figcaption></figure>
+    <figure><img src="${img(appleOf(it)?.apple || it.apple)}"><figcaption>Apple Music（${esc(appleOf(it)?.album || it.album)}）</figcaption></figure>`;
+  z.classList.add("show");
+}
+$("#zoom").addEventListener("click", () => $("#zoom").classList.remove("show"));
+
+document.addEventListener("keydown", (e) => {
+  if ($("#multi").classList.contains("show")) { if (e.key === "Escape") closeMulti(); return; }
+  if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z") && !e.target.matches?.("input, textarea")) { e.preventDefault(); return undo(); }
+  if (e.key === "Escape" && $("#recent").classList.contains("show")) return $("#recent").classList.remove("show");
+  if (e.target.matches?.("input, select") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const vis = visible(), i = vis.findIndex((x) => x.key === focusKey), it = vis[i];
+  if (!it) return;
+  const k = e.key;
+  if (k === "1" || k === "ArrowLeft") decide(it, "keep");
+  else if (k === "2" || k === "ArrowRight") decide(it, "apple");
+  else if (k === "3") decide(it, "hold");
+  else if (k === "4") openMulti(it);
+  else if (k === "5") openMulti(it, true);
+  else if (k === "0" || k === "Backspace") clearDec(it.key);
+  else if (k === "j" || k === "ArrowDown") { if (vis[i + 1]) setFocus(vis[i + 1].key); }
+  else if (k === "k" || k === "ArrowUp") { if (vis[i - 1]) setFocus(vis[i - 1].key); }
+  else if (k === " ") zoom(it);
+  else if (k === "Escape") $("#zoom").classList.remove("show");
+  else return;
+  e.preventDefault();
+});
+
+// ---- 複数パターン
+let mItem = null;
+const proxied = new Set();  // サーバーが候補として知っている URL（/img で読める）。貼り付けた URL はそのまま読む
+function candEl(c, on, label) {
+  const el = document.createElement("div");
+  el.className = "cand" + (on ? " use" : "");
+  el.dataset.jacket = c.jacket;
+  el.dataset.cd = c.cd || "";
+  el.innerHTML = `<img alt="" src="${esc(proxied.has(c.jacket) ? img(c.jacket) : c.jacket)}">
+    <div class="row"><label><input type="checkbox" class="use"${on ? " checked" : ""}> 使う</label>
+      <label><input type="radio" name="mdef" class="def"> 既定</label></div>
+    <input class="lab" placeholder="名前（例：A盤）" value="${esc(label || "")}">
+    <div class="src">${esc(c.src || "")}${c.date ? " ・ " + esc(c.date) : ""}<br>${esc(c.cd || host(c.jacket))}</div>
+    <button class="pick">これにする</button>`;
+  el.querySelector(".pick").addEventListener("click", () => pickApple(c));
+  const sync = () => {
+    const on = el.querySelector(".use").checked, lab = el.querySelector(".lab");
+    el.classList.toggle("use", on);
+    // 名前が空なら、まだ使っていない「A盤・B盤…」を入れる（書き換えてよい）
+    if (on && !lab.value.trim()) {
+      const used = new Set([...document.querySelectorAll("#multi .cand .lab")].map((x) => x.value.trim()));
+      lab.value = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((c) => c + "盤").find((n) => !used.has(n)) || "";
+    }
+    mMsg("");
+  };
+  el.querySelector(".use").addEventListener("change", sync);
+  el.querySelector("img").addEventListener("click", () => { const u = el.querySelector(".use"); u.checked = !u.checked; sync(); });
+  el.querySelector(".def").addEventListener("change", () => { el.querySelector(".use").checked = true; sync(); });
+  el.querySelector("img").addEventListener("error", (e) => { e.target.alt = "読み込めません"; });
+  return el;
+}
+async function openMulti(it, pick = false) {
+  mItem = it;
+  $("#multi").classList.toggle("pick", pick);
+  $("#multi h2").textContent = pick ? `Apple のジャケットから選ぶ：${it.title}` : `複数パターン：${it.title}`;
+  $("#multi .hint").innerHTML = pick
+    ? "Apple Music で見つかった、この曲が入っている盤のジャケットです。使うものの「これにする」を押してください（Apple にする として保存され、apply で反映されます）。"
+    : MULTI_HINT;
+  const box = $("#multi .cands");
+  box.innerHTML = `<div>候補を探しています…（Apple Music を検索するので数秒かかります）</div>`;
+  $("#multi").classList.add("show");
+  let cands = [];
+  try { cands = await fetch("/candidates?key=" + encodeURIComponent(it.key)).then((r) => r.json()); }
+  catch { toast("候補を読み込めませんでした"); }
+  if (mItem !== it) return;
+  cands.forEach((c) => proxied.add(c.jacket));
+  if (pick) {
+    box.innerHTML = "";
+    const now = appleOf(it)?.apple || (choiceOf(it) === "apple" ? it.apple : null);
+    const list = cands.filter((c) => c.src === "Apple");
+    if (!list.length) box.innerHTML = `<div>Apple Music で見つかった盤がありません</div>`;
+    list.forEach((c) => { const el = candEl(c, false, ""); el.classList.toggle("now", c.jacket === now); box.appendChild(el); });
+    return;
+  }
+  const d = choiceOf(it) === "multi" ? dec[it.key] : null;
+  const chosen = new Map((d?.alts || []).map((a) => [a.jacket, a]));
+  (d?.alts || []).forEach((a) => { if (!cands.some((c) => c.jacket === a.jacket)) cands.push({ jacket: a.jacket, cd: a.cd, src: "追加した URL" }); });
+  box.innerHTML = "";
+  cands.forEach((c) => box.appendChild(candEl(c, chosen.has(c.jacket), chosen.get(c.jacket)?.label)));
+  const def = d ? d.alts[0].jacket : it.current;
+  const defEl = [...box.children].find((x) => x.dataset.jacket === def);
+  if (defEl) { defEl.querySelector(".def").checked = true; defEl.querySelector(".use").checked = true; defEl.querySelector(".use").dispatchEvent(new Event("change")); }
+}
+const MULTI_HINT = $("#multi .hint").innerHTML;
+function pickApple(c) {
+  const it = mItem;
+  if (!it) return;
+  // お試し視聴と同じ盤なら、ふつうの「Apple にする」と同じ
+  const rec = c.jacket === it.apple
+    ? { choice:"apple", title: it.title, current: it.current, apple: it.apple, album: it.album }
+    : { choice:"apple", title: it.title, current: it.current, apple: c.jacket, album: c.cd, base: it.apple };
+  dec[it.key] = rec;
+  post([{ key: it.key, ...rec }]);
+  closeMulti();
+  paint(it); progress();
+  if ($("#fStatus").value !== "all" && !match(it)) cards.get(it.key).classList.add("hidden");
+  toast(`「${c.cd}」のジャケットにしました（反映は apply）`);
+}
+function closeMulti() { $("#multi").classList.remove("show"); mItem = null; mMsg(""); }
+// 複数パターンの画面の中にも理由を出す（toast だけだと見落とす）
+function mMsg(t) { $("#multi .foot .sp").textContent = t; if (t) toast(t); }
+$("#mCancel").addEventListener("click", closeMulti);
+$("#multi").addEventListener("click", (e) => { if (e.target.id === "multi") closeMulti(); });
+$("#mAdd").addEventListener("click", () => {
+  const u = $("#mUrl").value.trim();
+  if (!/^https?:\/\//.test(u)) return toast("https:// から始まる画像の URL を入れてください");
+  if ([...$("#multi .cands").children].some((x) => x.dataset.jacket === u)) return toast("その画像はもう候補にあります");
+  $("#multi .cands").appendChild(candEl({ jacket: u, cd: $("#mCd").value.trim(), src: "追加した URL" }, true, ""));
+  $("#mUrl").value = ""; $("#mCd").value = "";
+});
+$("#mClear").addEventListener("click", () => {
+  if (mItem && dec[mItem.key]?.choice === "multi") decide(mItem, null, false);
+  closeMulti();
+});
+$("#mSave").addEventListener("click", () => {
+  const it = mItem;
+  const rows = [...$("#multi .cands").children].filter((x) => x.querySelector(".use").checked);
+  if (rows.length < 2) return mMsg("2つ以上選んでください（1つだけなら「既存のまま」か「Apple にする」で）");
+  const defRow = rows.find((x) => x.querySelector(".def").checked);
+  if (!defRow) return mMsg("「既定」を1つ選んでください");
+  const ordered = [defRow, ...rows.filter((x) => x !== defRow)];
+  const alts = ordered.map((x) => ({ jacket: x.dataset.jacket, cd: x.dataset.cd, label: x.querySelector(".lab").value.trim() }));
+  if (alts.some((a) => !a.label)) return mMsg("選んだジャケットすべてに名前を付けてください");
+  if (new Set(alts.map((a) => a.label)).size !== alts.length) return mMsg("名前が重なっています");
+  const rec = { choice:"multi", title: it.title, current: it.current, apple: it.apple, album: it.album, alts };
+  dec[it.key] = rec;
+  post([{ key: it.key, ...rec }]);
+  closeMulti();
+  paint(it); progress();
+  if ($("#fStatus").value !== "all" && !match(it)) cards.get(it.key).classList.add("hidden");
+  toast(`${alts.length} パターンを保存しました（反映は apply）`);
+});
+
+["#fStatus", "#fBrand", "#fSim", "#sort"].forEach((s) => $(s).addEventListener("change", applyFilter));
+$("#q").addEventListener("input", applyFilter);
+
+$("#calcAll").addEventListener("click", async () => {
+  const todo = visible().filter((it) => it.sim == null);
+  let n = 0;
+  toast(`${todo.length} 曲の画像を読み込みます`);
+  todo.forEach((it) => cards.get(it.key).querySelectorAll("img").forEach((x) => { x.loading = "eager"; }));
+  await Promise.all(todo.map((it) => Promise.all([...cards.get(it.key).querySelectorAll("img")].map((x) => x.complete ? 0 : new Promise((r) => { x.addEventListener("load", r); x.addEventListener("error", r); })))
+    .then(() => { if (++n % 50 === 0) $("#calcAll").textContent = `計算中 ${n}/${todo.length}`; })));
+  $("#calcAll").textContent = "似ている度を全部計算";
+  toast("計算しました");
+  applyFilter();
+});
+
+$("#bulk").addEventListener("click", () => {
+  const min = Number($("#bulkMin").value) / 100;
+  const list = visible().filter((it) => !choiceOf(it) && it.sim != null && it.sim >= min);
+  if (!list.length) return toast(`表示中に似ている度 ${Math.round(min * 100)}% 以上の未決定曲はありません（先に似ている度を計算してください）`);
+  if (!confirm(`表示中で似ている度 ${Math.round(min * 100)}% 以上の未決定 ${list.length} 曲を Apple にします。よろしいですか？`)) return;
+  list.forEach((it) => { dec[it.key] = { choice:"apple", title: it.title, current: it.current, apple: it.apple, album: it.album }; paint(it); });
+  post(list.map((it) => ({ key: it.key, choice:"apple", title: it.title, current: it.current, apple: it.apple, album: it.album })));
+  applyFilter();
+});
+
+(async () => {
+  const r = await fetch("/data").then((x) => x.json());
+  items = r.items; dec = r.decisions || {};
+  shadow = JSON.parse(JSON.stringify(dec));
+  const brands = [...new Set(items.map((it) => it.brand))].filter(Boolean);
+  $("#fBrand").insertAdjacentHTML("beforeend", brands.map((b) => `<option value="${b}">${esc(BRAND[b] || b)}（${items.filter((it) => it.brand === b).length}）</option>`).join(""));
+  const list = $("#list");
+  for (const it of items) { const el = card(it); cards.set(it.key, el); list.appendChild(el); }
+  applyFilter();
+})();
+</script>
+</body>
+</html>

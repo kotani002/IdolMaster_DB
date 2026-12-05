@@ -146,6 +146,18 @@ python scripts/fetch_jackets.py gm
 - 公式で見つからなかった曲は、iTunes Search API（Apple Music）でも探せます。`python scripts/fetch_jackets_itunes.py` で結果を `scripts/.cache/itunes_report.txt` に出し、内容を確認してから `--apply` で `data/jackets.json` に書き込みます（設定済みのジャケットは変えません。出典はサイト下部に記載）。
 - それでも見つからない曲は、サイト上で「NOW PRINTING...」画像になり、ユーザーが自分でジャケットを設定できます。
 
+### 公式のジャケットを Apple Music のジャケットに置き換える
+
+```bash
+python scripts/jacket_review.py build   # 比べるデータを作る
+python scripts/jacket_review.py serve   # http://127.0.0.1:8765/ で見比べて決める
+python scripts/jacket_review.py apply   # 「Apple にする」と決めた曲を書き込む
+```
+
+Apple Music 以外のジャケットの曲を、お試し視聴と同じ trackId（`data/previews.json`）の Apple Music のジャケットと並べて表示し、1曲ずつ「既存のまま／Apple にする／保留」を決めます（キー操作：`1` 既存・`2` Apple・`3` 保留・`J`/`K` 移動・`Space` 拡大）。決めた内容は `scripts/jacket_review_decisions.json` にすぐ保存されます。`apply` は `data/jackets.json` と `data/jacket_overrides.json` の両方に書くので、`fetch_jackets.py` を実行し直しても公式のジャケットには戻りません。trackId が無い曲は対象外です（`scripts/.cache/jacket_review/no_track.txt`）。
+
+盤ごとにジャケットが違う曲は「複数パターン…」（キー `4`）で、候補（既存・登録済みの別盤・Apple Music で見つかった盤・貼り付けた画像 URL）から複数選び、サイトで選ぶときの名前（例：A盤・B盤）を付けます。「既定」にしたものがサイトで最初に使われます。`apply` で `data/jacket_alts.json`（サイトのジャケット画面で選べる）と `data/jacket_alts_manual.json` に書きます。`fetch_jackets.py` は `jacket_alts_manual.json` を読むので、作り直しても消えません。
+
 ### 照合できなかった曲を手作業で登録する
 
 ```bash
