@@ -7,7 +7,7 @@ import { decodeSheet, codeFromHash } from "./share.js?v=20261124c";
 import {
   $, h, getJSON, toast, inkFor, isLight, own, ownStr, ownList, trackIdOf, jacketOf, singerNote, jacketEl,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
-} from "./common.js?v=20261203a";
+} from "./common.js?v=20261205a";
 
 const DEFAULT_NAME = "名無しP";
 

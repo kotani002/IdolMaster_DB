@@ -237,6 +237,9 @@ UNIT_OFFICIAL: dict[str, dict[str, str]] = {
         "コメティック": "CoMETIK",
         # 放課後クライマックスガールズは国内公式も日本語表記のまま
     },
+    "876": {
+        "#ヴイアラ": "vα-liv",  # ふじわらはじめでは別ユニット扱いだが、vα-liv にまとめる（ユーザー判断）
+    },
 }
 
 
@@ -383,22 +386,26 @@ CROSSOVER = "越境曲"
 _ALL = {"as", "cg", "ml", "sidem", "sc", "gm", "961"}
 _STARLIT = {"as", "cg", "ml", "sc", "961"}  # スターリットシーズン（765AS・シンデレラ・ミリオン・シャニマス、961プロも出演）
 CROSSOVER_SONGS: dict[int, set[str]] = {
-    9498: _ALL,                  # アイ NEED YOU (FOR WONDERFUL STORY)
+    # 961プロ所属のアイドル（玲音・詩花・亜夜・Jupiter）が歌っていない曲は 961プロに入れない（ユーザー判断。
+    # 星井美希・四条貴音・我那覇響は、越境曲では 765AS として歌っているので数えない）
+    9498: _ALL - {"961"},         # アイ NEED YOU (FOR WONDERFUL STORY)
     # 学マス・961プロが歌った音源が無い曲は外す（ユーザー判断。初星音楽祭のカバーは配信に無い）
     4411: _ALL - {"961", "gm"},  # VOY@GER
     3525: _ALL - {"961", "gm"},  # なんどでも笑おう
-    5323: _ALL - {"gm"},         # CRYST@LOUD
+    5323: _ALL - {"gm", "961"},  # CRYST@LOUD
     3982: _ALL - {"gm", "961"},  # POPLINKS TUNE!!!!!（学マス・961プロを除く）
     2611: {"as", "cg", "ml"},    # IDOL POWER RAINBOW（学マス・SideM・シャニマスを除く）
     2691: {"as", "cg", "ml"},    # アイ MUST GO!（学マス・SideM・シャニマスを除く）
     # SideM・学マスには入れない越境曲
-    4072: _STARLIT,              # SESSION!
-    4387: _STARLIT,              # 夏のBang!!
-    4421: _STARLIT,              # アイシテの呪縛～Je vous aime～
+    4072: _STARLIT - {"961"},     # SESSION!（961プロのアイドルは歌っていない）
+    4387: _STARLIT - {"961"},     # 夏のBang!!（同上）
+    4421: _STARLIT - {"961"},     # アイシテの呪縛～Je vous aime～（同上）
     4422: _STARLIT,              # GR@TITUDE
     4596: _STARLIT,              # ダンス・ダンス・ダンス
     4775: _STARLIT,              # KAWAIIウォーズ
     4801: _STARLIT,              # 全力★ドリーミングガールズ
+    # 876プロの中の越境曲（ディアリースターズ × vα-liv。ユーザー判断）
+    11907: {"876"},              # ソライロ！
 }
 # 越境曲に付ける検索用の名前（「スターリットシーズン」「スタマス」で検索すると出る）。名前 → よみ
 STARLIT = {"スターリットシーズン": "すたーりっとしーずん", "スタマス": "すたます"}
@@ -727,20 +734,29 @@ WHOLE_SONG_IDS: dict[str, set[int]] = {
 # （765PRO ALLSTARS はミリオンの曲（LEADER!!）にも付いているので、765AS の曲のときだけ全体曲にする）
 WHOLE_UNIT_RE_BRAND = {"as": re.compile(r"^(IM@S )?765PRO ALLSTARS$|^IM@S ALLSTARS$")}
 # ブランドの全員（ユニット名が付いていなくても、全員が歌っていれば全体曲）
-WHOLE_MEMBERS = {"as": AS_765,
-                 "876": {"日高愛", "水谷絵理", "秋月涼", "上水流宇宙", "灯里愛夏", "レトラ"}}
+WHOLE_MEMBERS = {"as": AS_765}
+# グループごとに全体曲があるブランド：グループ（GROUP_TAGS）の全員が歌っていれば、そのグループの全体曲
+# （units は「全体曲」＋グループ名。876プロは vα-liv とディアリースターズの2つでできているので、
+#   vα-liv の3人なら vα-liv 全体歌唱曲、ディアリースターズの3人ならディアリ全体歌唱曲：ユーザー判断）
+WHOLE_BY_GROUP = {"876"}
 
 
 # グループの全員が歌う曲に付けるユニット名（ふじわらはじめにユニット登録が無い曲も、グループ名で探せるように）。
 # ブランド → [(メンバー, [ユニット名]), ...]。名前 → よみ は GROUP_TAG_KANA
 GROUP_TAGS = {"876": [({"日高愛", "水谷絵理", "秋月涼"}, ["Dearly Stars", "ディアリースターズ"]),
                       ({"上水流宇宙", "灯里愛夏", "レトラ"}, ["vα-liv"])]}
-GROUP_TAG_KANA = {"Dearly Stars": "でぃありーすたーず", "ディアリースターズ": "でぃありーすたーず", "vα-liv": "ゔぁりぶ"}
+GROUP_TAG_KANA = {"Dearly Stars": "でぃありーすたーず", "ディアリースターズ": "でぃありーすたーず", "vα-liv": "ゔいあらいゔ"}  # 正式な読みは「ヴイアライヴ」。ファンの呼び方「ヴイアラ」は部分一致で出る
 
 
 def group_tags(brand: str, singers: list[str] | None) -> list[str]:
     plain = {SHODAI.sub("", n) for n in singers or []}
     return [n for members, names in GROUP_TAGS.get(brand, []) if members <= plain for n in names]
+
+
+def group_whole_units(brand: str, singers: list[str] | None) -> list[str]:
+    """グループごとの全体曲なら ["全体曲", グループ名...]、そうでなければ []"""
+    g = group_tags(brand, singers) if brand in WHOLE_BY_GROUP else []
+    return [WHOLE_SONG] + g if g else []
 
 
 def whole_song_units(units: list[str], brand: str = "", singers: list[str] | None = None) -> list[str]:
@@ -835,6 +851,8 @@ def attach_units(only: list[str] | None = None, refresh: bool = True) -> None:
                 s["units"] = crossover_units(s["id"])
             elif s.get("id") in WHOLE_SONG_IDS.get(b, set()):
                 s["units"] = [WHOLE_SONG]
+            elif group_whole_units(b, s.get("singers")):
+                s["units"] = group_whole_units(b, s.get("singers"))
             elif u or whole_song_units([], b, s.get("singers")) or group_tags(b, s.get("singers")):
                 s["units"] = whole_song_units(u or [], b, s.get("singers"))
                 if s["units"] != [WHOLE_SONG]:  # 全体曲はグループ名を付けない（「全体曲」で探す）
@@ -902,7 +920,7 @@ MANUAL_SONGS: dict[str, list[dict]] = {
         # “HELLO!!”（ディアリースターズ、DREAM SYMPHONY 00）。ふじわらはじめには vα-liv のカバー "HELLO!"（6044、
         # 同じ作詞 yura・作曲 神前暁）だけが登録されている。ユーザー判断でディアリースターズの曲として登録し、カバー版は入れない
         {"id": 6044, "title": "“HELLO!!”", "kana": "はろー", "url": "https://fujiwarahaji.me/music/876/6044",
-         "singers": _DS, "units": ["Dearly Stars", "ディアリースターズ"]},
+         "singers": _DS, "units": ["全体曲", "Dearly Stars", "ディアリースターズ"]},
     ],
     # IDOL WORLD SUPER FESTIVAL 2026 会場オリジナルCD【961PRODUCTION & KOHAKU & 765PRO ALLSTARS】（SACX-1149～1150）の新曲。
     # ふじわらはじめ未登録なので手で足す（https://columbia.jp/idolmaster/imasnews/260911.html）
@@ -918,8 +936,8 @@ MANUAL_SONGS: dict[str, list[dict]] = {
 _VALIV = ["上水流宇宙", "灯里愛夏", "レトラ"]
 SONG_FIXES: dict[str, dict[int, dict]] = {
     "876": {
-        10515: {"singers": _VALIV, "units": ["vα-liv"]},  # RELOADING
-        11081: {"singers": _VALIV, "units": ["vα-liv"]},  # クリスタライン
+        10515: {"singers": _VALIV, "units": ["全体曲", "vα-liv"]},  # RELOADING（vα-liv 全体歌唱曲）
+        11081: {"singers": _VALIV, "units": ["全体曲", "vα-liv"]},  # クリスタライン（同上）
     },
     # Jupiter の曲はふじわらはじめでユニット（Jupiter）だけの登録で、歌唱メンバーが空なので3人を入れる
     "961": {sid: {"singers": ["天ヶ瀬冬馬", "伊集院北斗", "御手洗翔太"], "units": ["Jupiter"]}
