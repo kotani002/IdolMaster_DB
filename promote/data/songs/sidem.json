@@ -1850,6 +1850,26 @@
   ]
  },
  {
+  "id": 14175,
+  "title": "Season's Greetings Party!",
+  "kana": "しーずんずぐりーてぃんぐすぱーてぃー",
+  "url": "https://fujiwarahaji.me/music/sidem/14175",
+  "singers": [
+   "天峰秀",
+   "眉見鋭心",
+   "紅井朱雀",
+   "花園百々人",
+   "蒼井享介",
+   "蒼井悠介",
+   "黒野玄武"
+  ],
+  "units": [
+   "C.FIRST",
+   "W",
+   "神速一魂"
+  ]
+ },
+ {
   "id": 8744,
   "title": "Genuine feelings",
   "kana": "じぇにゅいんふぃーりんぐす",
@@ -1878,6 +1898,20 @@
   "url": "https://fujiwarahaji.me/music/sidem/8580",
   "singers": [
    "神谷幸広"
+  ]
+ },
+ {
+  "id": 14184,
+  "title": "Jubilant Refrain",
+  "kana": "じゅびらんとりふれいん",
+  "url": "https://fujiwarahaji.me/music/sidem/14184",
+  "singers": [
+   "伊集院北斗",
+   "天ヶ瀬冬馬",
+   "御手洗翔太"
+  ],
+  "units": [
+   "Jupiter"
   ]
  },
  {
@@ -2614,6 +2648,20 @@
   ],
   "units": [
    "全体曲"
+  ]
+ },
+ {
+  "id": 14186,
+  "title": "テイラーメイド・ロマンス",
+  "kana": "ていらーめいどろまんす",
+  "url": "https://fujiwarahaji.me/music/sidem/14186",
+  "singers": [
+   "ピエール",
+   "渡辺みのり",
+   "鷹城恭二"
+  ],
+  "units": [
+   "Beit"
   ]
  },
  {
@@ -5262,6 +5310,20 @@
   ],
   "units": [
    "W"
+  ]
+ },
+ {
+  "id": 14187,
+  "title": "Lucent whale",
+  "kana": "るーせんとほえーる",
+  "url": "https://fujiwarahaji.me/music/sidem/14187",
+  "singers": [
+   "伊集院北斗",
+   "天ヶ瀬冬馬",
+   "御手洗翔太"
+  ],
+  "units": [
+   "Jupiter"
   ]
  },
  {
