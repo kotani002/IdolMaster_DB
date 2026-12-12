@@ -622,7 +622,9 @@
   "url": "https://fujiwarahaji.me/music/as/2766",
   "singers": [
    "北沢志保",
-   "矢吹可奈"
+   "矢吹可奈",
+   "天海春香",
+   "高槻やよい"
   ]
  },
  {
@@ -1552,6 +1554,16 @@
   ]
  },
  {
+  "id": 8072,
+  "title": "JM―Justify Myself―",
+  "kana": "じぇーえむじゃすてぃふぁいまいせるふ",
+  "url": "https://fujiwarahaji.me/music/as/8072",
+  "singers": [
+   "たかはし智秋",
+   "今井麻美"
+  ]
+ },
+ {
   "id": 3428,
   "title": "自転車",
   "kana": "じてんしゃ",
@@ -1576,16 +1588,6 @@
    "四条貴音",
    "双海真美",
    "我那覇響"
-  ]
- },
- {
-  "id": 8072,
-  "title": "JM―Justify Myself―",
-  "kana": "じゃすてぃまいせるふ",
-  "url": "https://fujiwarahaji.me/music/as/8072",
-  "singers": [
-   "たかはし智秋",
-   "今井麻美"
   ]
  },
  {

@@ -916,6 +916,20 @@
   ]
  },
  {
+  "id": 14194,
+  "title": "感嘆の夢",
+  "kana": "かんたんのゆめ",
+  "url": "https://fujiwarahaji.me/music/sidem/14194",
+  "singers": [
+   "清澄九郎",
+   "猫柳キリオ",
+   "華村翔真"
+  ],
+  "units": [
+   "彩"
+  ]
+ },
+ {
   "id": 8623,
   "title": "キセキ的 STARRY-TUNE!!!!!",
   "kana": "きせきてきすたーりーちゅーん",
@@ -4196,6 +4210,20 @@
   ]
  },
  {
+  "id": 11037,
+  "title": "惑星が瞬いた夜に",
+  "kana": "ほしがまばたいたよるに",
+  "url": "https://fujiwarahaji.me/music/sidem/11037",
+  "singers": [
+   "伊集院北斗",
+   "天ヶ瀬冬馬",
+   "御手洗翔太"
+  ],
+  "units": [
+   "Jupiter"
+  ]
+ },
+ {
   "id": 8616,
   "title": "HOT INSPIRATION～世界のテッペンYeah!～",
   "kana": "ほっといんすぴれーしょんせかいのてっぺんいえい",
@@ -5523,20 +5551,6 @@
   ]
  },
  {
-  "id": 11037,
-  "title": "惑星が瞬いた夜に",
-  "kana": "わくせいがまたたいたよるに",
-  "url": "https://fujiwarahaji.me/music/sidem/11037",
-  "singers": [
-   "伊集院北斗",
-   "天ヶ瀬冬馬",
-   "御手洗翔太"
-  ],
-  "units": [
-   "Jupiter"
-  ]
- },
- {
   "id": 8813,
   "title": "和風堂々！～WAnderful NIPPON!～",
   "kana": "わふうどうどうわんだふるにっぽん",
@@ -5597,7 +5611,7 @@
  {
   "id": 8570,
   "title": "ONE to DREAM!",
-  "kana": "わんとぅ",
+  "kana": "わんとぅどりーむ",
   "url": "https://fujiwarahaji.me/music/sidem/8570",
   "singers": [
    "信玄誠司",

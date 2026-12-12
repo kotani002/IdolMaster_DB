@@ -1,26 +1,5 @@
 [
  {
-  "id": 4239,
-  "title": "Deep Re Paradime",
-  "kana": "",
-  "url": "https://fujiwarahaji.me/music/cg/4239",
-  "singers": [],
-  "units": [
-   "CINDERELLA PARTY!"
-  ]
- },
- {
-  "id": 12100,
-  "title": "ROSE ～禁じられた愛～",
-  "kana": "",
-  "url": "https://fujiwarahaji.me/music/cg/12100",
-  "singers": [
-   "木村夏樹",
-   "桐生つかさ",
-   "白雪千夜"
-  ]
- },
- {
   "id": 480,
   "title": "あいくるしい",
   "kana": "あいくるしい",
@@ -236,6 +215,16 @@
   ],
   "units": [
    "la Roseraie"
+  ]
+ },
+ {
+  "id": 5688,
+  "title": "アタシガルール",
+  "kana": "あたしがるーる",
+  "url": "https://fujiwarahaji.me/music/cg/5688",
+  "singers": [
+   "桐生つかさ",
+   "小関麗奈"
   ]
  },
  {
@@ -737,6 +726,20 @@
   ],
   "units": [
    "羽衣小町"
+  ]
+ },
+ {
+  "id": 5385,
+  "title": "N.O.R.〜Notes of Revolution〜革命についての覚書",
+  "kana": "えぬおーあーるのーつおぶれぼりゅーしょんかくめいについてのおぼえがき",
+  "url": "https://fujiwarahaji.me/music/cg/5385",
+  "singers": [
+   "小関麗奈",
+   "星輝子",
+   "脇山珠美"
+  ],
+  "units": [
+   "SOUL LEATHERS"
   ]
  },
  {
@@ -3730,6 +3733,16 @@
   ]
  },
  {
+  "id": 4239,
+  "title": "Deep Re Paradime",
+  "kana": "でぃーぷりぱらだいむ",
+  "url": "https://fujiwarahaji.me/music/cg/4239",
+  "singers": [],
+  "units": [
+   "CINDERELLA PARTY!"
+  ]
+ },
+ {
   "id": 209,
   "title": "できたてEvo! Revo! Generation!",
   "kana": "できたてえぼれぼじぇねれーしょん",
@@ -3817,24 +3830,24 @@
   ]
  },
  {
-  "id": 5825,
-  "title": "デレパの神曲",
-  "kana": "でれぱのかみきょく",
-  "url": "https://fujiwarahaji.me/music/cg/5825",
-  "singers": [
-   "多田李衣菜",
-   "本田未央"
-  ],
-  "units": [
-   "CINDERELLA PARTY!"
-  ]
- },
- {
   "id": 5030,
   "title": "デレパノココロ",
   "kana": "でれぱのこころ",
   "url": "https://fujiwarahaji.me/music/cg/5030",
   "singers": [],
+  "units": [
+   "CINDERELLA PARTY!"
+  ]
+ },
+ {
+  "id": 5825,
+  "title": "デレパの神曲",
+  "kana": "でれぱのしんきょく",
+  "url": "https://fujiwarahaji.me/music/cg/5825",
+  "singers": [
+   "多田李衣菜",
+   "本田未央"
+  ],
   "units": [
    "CINDERELLA PARTY!"
   ]
@@ -4627,20 +4640,6 @@
   "url": "https://fujiwarahaji.me/music/cg/5304",
   "singers": [
    "八神マキノ"
-  ]
- },
- {
-  "id": 5385,
-  "title": "N.O.R.〜Notes of Revolution〜革命についての覚書",
-  "kana": "のーつおぶれぼりゅーしょんかくめいについてのおぼえがき",
-  "url": "https://fujiwarahaji.me/music/cg/5385",
-  "singers": [
-   "小関麗奈",
-   "星輝子",
-   "脇山珠美"
-  ],
-  "units": [
-   "SOUL LEATHERS"
   ]
  },
  {
@@ -6119,7 +6118,7 @@
  {
   "id": 5887,
   "title": "読んで！甘辛Script",
-  "kana": "よんであまからすぷりくと",
+  "kana": "よんであまからすくりぷと",
   "url": "https://fujiwarahaji.me/music/cg/5887",
   "singers": [
    "三村かな子"
@@ -6378,6 +6377,17 @@
   ]
  },
  {
+  "id": 12100,
+  "title": "ROSE ～禁じられた愛～",
+  "kana": "ろーずきんじられたあい",
+  "url": "https://fujiwarahaji.me/music/cg/12100",
+  "singers": [
+   "木村夏樹",
+   "桐生つかさ",
+   "白雪千夜"
+  ]
+ },
+ {
   "id": 664,
   "title": "わたぐも",
   "kana": "わたぐも",
@@ -6495,16 +6505,6 @@
   ],
   "units": [
    "越境曲"
-  ]
- },
- {
-  "id": 5688,
-  "title": "アタシガルール",
-  "kana": "",
-  "url": "https://fujiwarahaji.me/music/cg/5688",
-  "singers": [
-   "桐生つかさ",
-   "小関麗奈"
   ]
  },
  {

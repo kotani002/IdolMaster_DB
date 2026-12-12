@@ -970,6 +970,15 @@
   "singers": []
  },
  {
+  "id": 12202,
+  "title": "春と光",
+  "kana": "はるとひかり",
+  "url": "https://fujiwarahaji.me/music/gakuen/12202",
+  "singers": [
+   "花海佑芽"
+  ]
+ },
+ {
   "id": 9561,
   "title": "日々、発見的ステップ！",
   "kana": "ひびはっけんてきすてっぷ",
@@ -1314,15 +1323,6 @@
   "url": "https://fujiwarahaji.me/music/gakuen/6994",
   "singers": [
    "倉本千奈"
-  ]
- },
- {
-  "id": 12202,
-  "title": "春と光",
-  "kana": "",
-  "url": "https://fujiwarahaji.me/music/gakuen/12202",
-  "singers": [
-   "花海佑芽"
   ]
  }
 ]

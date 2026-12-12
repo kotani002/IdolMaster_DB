@@ -1,19 +1,5 @@
 [
  {
-  "id": 12239,
-  "title": "I=WE",
-  "kana": "",
-  "url": "https://fujiwarahaji.me/music/sc/12239",
-  "singers": [
-   "櫻木真乃",
-   "風野灯織",
-   "八宮めぐる"
-  ],
-  "units": [
-   "illumination STARS"
-  ]
- },
- {
   "id": 4827,
   "title": "相合学舎",
   "kana": "あいあいがくしゃ",
@@ -28,6 +14,20 @@
    "樋口円香",
    "福丸小糸",
    "市川雛菜"
+  ]
+ },
+ {
+  "id": 12239,
+  "title": "I=WE",
+  "kana": "あいうぃー",
+  "url": "https://fujiwarahaji.me/music/sc/12239",
+  "singers": [
+   "櫻木真乃",
+   "風野灯織",
+   "八宮めぐる"
+  ],
+  "units": [
+   "illumination STARS"
   ]
  },
  {
@@ -642,6 +642,27 @@
   ],
   "units": [
    "L'Antica"
+  ]
+ },
+ {
+  "id": 11831,
+  "title": "永遠色アーチ",
+  "kana": "えいえんいろあーち",
+  "url": "https://fujiwarahaji.me/music/sc/11831",
+  "singers": [
+   "八宮めぐる",
+   "白瀬咲耶",
+   "西城樹里",
+   "有栖川夏葉",
+   "桑山千雪",
+   "黛冬優子",
+   "浅倉透",
+   "市川雛菜",
+   "七草にちか",
+   "郁田はるき"
+  ],
+  "units": [
+   "Team.Sol"
   ]
  },
  {
@@ -2596,27 +2617,6 @@
   ]
  },
  {
-  "id": 11831,
-  "title": "永遠色アーチ",
-  "kana": "とわいろあーち",
-  "url": "https://fujiwarahaji.me/music/sc/11831",
-  "singers": [
-   "八宮めぐる",
-   "白瀬咲耶",
-   "西城樹里",
-   "有栖川夏葉",
-   "桑山千雪",
-   "黛冬優子",
-   "浅倉透",
-   "市川雛菜",
-   "七草にちか",
-   "郁田はるき"
-  ],
-  "units": [
-   "Team.Sol"
-  ]
- },
- {
   "id": 12071,
   "title": "Tokyo自由系*ガール",
   "kana": "とーきょーじゆうけいがーる",
@@ -4088,6 +4088,15 @@
   ]
  },
  {
+  "id": 9786,
+  "title": "無垢",
+  "kana": "むく",
+  "url": "https://fujiwarahaji.me/music/sc/9786",
+  "singers": [
+   "鈴木羽那"
+  ]
+ },
+ {
   "id": 5784,
   "title": "無自覚アプリオリ",
   "kana": "むじかくあぷりおり",
@@ -4652,15 +4661,6 @@
   ],
   "units": [
    "越境曲"
-  ]
- },
- {
-  "id": 9786,
-  "title": "無垢",
-  "kana": "",
-  "url": "https://fujiwarahaji.me/music/sc/9786",
-  "singers": [
-   "鈴木羽那"
   ]
  }
 ]
