@@ -87,7 +87,7 @@
   <footer class="site-foot">
     <p>楽曲・アイドルデータ：<a href="https://fujiwarahaji.me/" target="_blank" rel="noopener">アイマス楽曲DB ふじわらはじめ</a>（<a href="https://creativecommons.org/licenses/by-nc/4.0/deed.ja" target="_blank" rel="noopener">CC BY-NC 4.0</a>）<span id="data-date"></span></p>
     <p>ジャケット画像：各ブランド公式ディスコグラフィー・<a href="https://music.apple.com/jp/" target="_blank" rel="noopener">Apple Music</a></p>
-    <p>入力内容（名前・プレゼン内容・選んだアイドルなど）は、お使いの端末（ブラウザ）にのみ保存されます。サーバーには送信しません。</p>
+    <p>入力内容（名前・プレゼン内容・選んだアイドルなど）は、お使いの端末（ブラウザ）に保存されます。「画像を作る」で共有URLを作るときだけ、シートの内容（プロデューサー名・曲・お題・プレゼン内容・歌ってほしいアイドル）をサーバーに保存します。共有URLを知っている人は誰でも見られるので、個人情報は書かないでください。</p>
     <p>本サイトは非公式のファンメイドツールです。楽曲・ジャケット等の著作権は各権利者に帰属します。© BANDAI NAMCO Entertainment Inc.</p>
     <p>エラーや不具合を見つけたら、X（Twitter）の <a href="https://x.com/donguri_283" target="_blank" rel="noopener">@donguri_283</a> までお知らせください。</p>
   </footer>
@@ -162,9 +162,9 @@
         <li><strong>プレゼンを書く</strong><span>この曲のここが好き！を200文字まで。「＋ アイドルを選ぶ」で、歌ってほしいアイドルを1曲10人まで入れられます。</span></li>
         <li><strong>曲を足す・並べ替える</strong><span>「新しい曲を追加する」で8曲まで。カードの「↑」「↓」で順番を変えられます。</span></li>
         <li><strong>画像を作る</strong><span>右上の「画像を作る」で画像にして、保存・X にポストできます（4曲で1枚が目安）。</span></li>
-        <li><strong>共有URLで聴いてもらう</strong><span>画像を作ると共有URLも出ます（Xにポストすると投稿文に入ります）。開いた人は曲・お題・歌ってほしいアイドルを見て、曲をお試し視聴（Apple Music・約30秒）できます。プレゼン内容はURLに入らないので、画像と一緒に共有してください。</span></li>
+        <li><strong>共有URLで聴いてもらう</strong><span>画像を作ると共有URLも出ます（Xにポストすると投稿文に入ります）。開いた人は曲・お題・プレゼン内容・歌ってほしいアイドルを見て、曲をお試し視聴（Apple Music・約30秒）できます。</span></li>
       </ol>
-      <p class="muted small">入力した内容はお使いの端末にだけ保存されます。この説明は上の「使い方」からいつでも見られます。</p>
+      <p class="muted small">入力した内容はお使いの端末に保存されます（共有URLを作るときだけ、シートの内容をサーバーに保存します）。この説明は上の「使い方」からいつでも見られます。</p>
     </div>
     <div class="dlg-foot">
       <button type="button" class="btn primary" id="guide-ok">はじめる</button>
@@ -181,6 +181,7 @@
     </div>
     <ul class="pre-notes">
       <li>入力したプレゼンシート（名前・曲・プレゼン内容・歌って欲しいアイドル）を、そのまま画像にします。</li>
+      <li>共有URLも作ります。シートの内容はサーバーに保存され、URLを知っている人は誰でも見られます。</li>
       <li>画像は<strong>4曲で1枚</strong>が目安です。曲が多いときは、何枚かに分かれます。</li>
       <li id="pre-count"></li>
     </ul>
@@ -207,9 +208,9 @@
       <button type="button" class="btn" id="ex-x">Xにポスト</button>
     </div>
     <p class="muted small">スマホで保存できない場合は、画像を長押しして保存してください。</p>
-    <!-- 共有URL：シートの中身を URL に入れる（サーバーには保存しない）。開いた人は曲のお試し視聴ができる（view.html） -->
+    <!-- 共有URL：シートをサーバー（D1）に保存した短いURL。保存できないときはシートの中身を入れた長いURL。開いた人は曲のお試し視聴ができる（view.html） -->
     <div class="ex-share-url">
-      <span class="lbl">共有URL<small>（開いた人はブラウザで曲・お題・歌って欲しいアイドルを見て、曲をお試し視聴できます。プレゼン内容はURLに入らないので、画像と一緒に共有してください。Xにポストすると投稿文に入ります）</small></span>
+      <span class="lbl">共有URL<small>（開いた人はブラウザで曲・お題・プレゼン内容・歌って欲しいアイドルを見て、曲をお試し視聴できます。Xにポストすると投稿文に入ります）</small></span>
       <div class="ex-url-row">
         <input type="text" id="ex-url" readonly aria-label="共有URL">
         <button type="button" class="btn" id="ex-url-copy">URLをコピー</button>
@@ -231,6 +232,6 @@
 <div id="export-stage" aria-hidden="true"></div>
 
 <!-- 画像作成の部品（html2canvas）は、ページを開くのが遅くならないよう、ここでは読まずに app.js（loadHtml2canvas）で後から読む -->
-<script src="assets/app.js?v=20261205a" type="module"></script>
+<script src="assets/app.js?v=20261214a" type="module"></script>
 </body>
 </html>

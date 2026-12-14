@@ -1,9 +1,10 @@
-// 共有ページ（view.html）：URL の # に入ったシートを表示し、曲を Apple Music の試聴（約30秒）で聴けるようにする
+// 共有ページ（view.html）：共有されたシートを表示し、曲を Apple Music の試聴（約30秒）で聴けるようにする。
+// シートは短いURL（view?s=ID。サーバーに保存したもの）か、長いURL（view#コード）から読む。プレゼン内容も出す
 // 試聴の曲は data/previews.json（楽曲ID → Apple Music の trackId。scripts/fetch_previews_itunes.py で作成）。
 // 試聴URLは変わることがあるので保存せず、開いたときに iTunes の lookup API でまとめて1回だけ問い合わせる。
 // 試聴の再生・ジャケット・サブスクのリンクなどの部品は common.js（履修ガチャと共通）
 
-import { decodeSheet, codeFromHash } from "./share.js?v=20261124c";
+import { decodeSheet, codeFromHash, fetchShortCode } from "./share.js?v=20261214a";
 import {
   $, h, getJSON, toast, inkFor, isLight, own, ownStr, ownList, trackIdOf, jacketOf, singerNote, jacketEl,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
@@ -108,6 +109,7 @@ function cardEl(it, idx, f, track) {
           h("h2", { class: "v-title" }, title),
           note ? h("div", { class: "v-singers" }, note) : null),
         track?.preview ? h("div", { class: "v-progress", "aria-hidden": "true" }, bar) : null,
+        it.pitch ? h("p", { class: "v-pitch" }, it.pitch) : null,
         links,
         members.length ? h("div", { class: "members" },
           h("div", { class: "members-label" }, "歌って欲しいアイドル"),
@@ -132,7 +134,13 @@ function showError(msg) {
 }
 
 async function init() {
-  const code = codeFromHash();
+  // 短いURL（?s=ID）なら、保存したシートを取りに行く
+  const sid = new URLSearchParams(location.search).get("s");
+  let code = null;
+  if (sid) {
+    try { code = await fetchShortCode(sid); } catch (e) { console.error(e); }
+    if (!code) { showError("シートが見つかりませんでした。共有されたURLを最後までコピーできているか確認してください。"); return; }
+  } else code = codeFromHash();
   if (!code) { showError("URLにシートの内容が入っていません。共有されたURLを最後までコピーできているか確認してください。"); return; }
   let sheet;
   try { sheet = decodeSheet(code); }

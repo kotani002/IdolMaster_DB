@@ -2,7 +2,7 @@
 // データ: data/*.json（scripts/fetch_data.py で ふじわらはじめAPI から生成）
 
 // 共有URL（シートの中身を URL に入れる。share.js を変えたら ?v= を上げる。view.js も同じ）
-import { packState, shareUrl } from "./share.js?v=20261124c";
+import { packState, shareUrl, encodeSheet, createShortUrl } from "./share.js?v=20261214a";
 
 const STORE_KEY = "imas-presen-v2"; // v2: 初期状態を「曲なし」に変更したので、以前の下書きは引き継がない
 const HASHTAG = "#アイマス楽曲プレゼン";
@@ -1153,7 +1153,8 @@ const fileName = (k = 1, n = 1) => `imas-presen-${state.from}${n > 1 ? `-${k}` :
 let lastShareUrl = "";
 const shareText = () => (lastShareUrl ? `${HASHTAG}\n${lastShareUrl}` : HASHTAG);
 
-// 共有URLを作って出力画面に出す（画像を作るたびに今の内容で作り直す）
+// 共有URLを作って出力画面に出す（画像を作るたびに今の内容で作り直す）。
+// シート（プレゼン内容も含む）をサーバーに保存して短いURL（view?s=ID）にする。保存できなければ長いURL（view#コード）
 async function prepareShareUrl() {
   lastShareUrl = "";
   try {
@@ -1175,7 +1176,7 @@ async function prepareShareUrl() {
         return { kind: "custom", name: m.name, brand: b, color: m.color || "" };
       },
     });
-    lastShareUrl = shareUrl(packed);
+    lastShareUrl = (await createShortUrl(encodeSheet(packed))) || shareUrl(packed);
   } catch (e) { console.error(e); }
   $(".ex-share-url").hidden = !lastShareUrl;
   $("#ex-url").value = lastShareUrl;

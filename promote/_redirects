@@ -3,6 +3,7 @@
 # 開かれたらトップページへ移す。GitHub のリポジトリ上ではそのまま見える（秘密の情報は置かないこと）
 /README.md / 302
 /scripts/* / 302
+/functions/* / 302
 /.claude/* / 302
 /.gitignore / 302
 /.nojekyll / 302
