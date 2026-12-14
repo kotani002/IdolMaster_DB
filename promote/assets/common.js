@@ -1,7 +1,7 @@
-// 布教シート（app.js）・共有ページ（view.js）・履修ガチャ（gacha.js）で使う部品
+// プレゼンシート（app.js）・共有ページ（view.js）・履修ガチャ（gacha.js）で使う部品
 //   要素の作成・データの読み込み・色・ジャケット表示・「歌：…」・Apple Music の試聴（フェード付き）・サブスクへのリンク
 // （文言・ボタン・フェードの秒数などの設定は config.js。変えたら python scripts/update_versions.py）
-import { FADE_IN_SEC, FADE_OUT_SEC, END_FADE_SEC } from "./config.js?v=e0ecb494";
+import { FADE_IN_SEC, FADE_OUT_SEC, END_FADE_SEC } from "./config.js?v=fca5d0a0";
 
 export const NOW_PRINTING = "assets/now_printing.png?v=0169369a";
 const ITUNES_LOOKUP = "https://itunes.apple.com/lookup";

@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# 公開するページ（トップ・布教シート・共有ページ・履修ガチャ）。ページを足したらここにも足す
+# 公開するページ（トップ・プレゼンシート・共有ページ・履修ガチャ）。ページを足したらここにも足す
 # （*_jacket_picker.html など手元だけの作業用ページは入れない）
 PAGES = ["index.html", "sheet.html", "view.html", "gacha.html"]
 BEGIN, END = "# --- CSP（scripts/update_csp.py が作成。手で直さない）", "# --- CSP ここまで"

@@ -4,13 +4,13 @@
 // ファイルを変えたら、commit の前に python scripts/update_versions.py を実行する（import の ?v= を自動で付け直す）
 
 // 共有URL（シートの中身を URL に入れる）。曲数・人数・文字数の上限（LIMITS）も share.js にある
-import { packState, shareUrl, encodeSheet, createShortUrl, ALL_BRAND, LIMITS } from "./share.js?v=e2a73f8f";
+import { packState, shareUrl, encodeSheet, createShortUrl, ALL_BRAND, LIMITS } from "./share.js?v=af17f431";
 // 共有ページ・履修ガチャと同じ部品
 import {
   $, h, getJSON, toast, hexToRgb, inkFor, isLight, NOT_UNIT, dropShodai, NOW_PRINTING, singerNote as singerNoteBase,
-} from "./common.js?v=cd5471b9";
+} from "./common.js?v=13568a60";
 // 文言・1枚の曲数などの設定
-import { HASHTAG, DEFAULT_NAME, SONGS_PER_IMAGE, LISTEN_LEAD, LISTEN_BAND } from "./config.js?v=e0ecb494";
+import { HASHTAG, DEFAULT_NAME, SONGS_PER_IMAGE, IMAGE_SCALE, IMAGE_QUALITY, LISTEN_LEAD, LISTEN_BAND } from "./config.js?v=fca5d0a0";
 
 const STORE_KEY = "imas-presen-v2"; // v2: 初期状態を「曲なし」に変更したので、以前の下書きは引き継がない
 // CORS 非対応の画像は出力時だけプロキシ経由で読む（600px に縮小して軽くする）
@@ -129,7 +129,7 @@ function saveNow() {
   clearTimeout(saveTimer);
   if (!state) return;
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
-  catch { toast("ブラウザへの保存に失敗しました（端末画像が大きすぎる可能性があります）"); }
+  catch { toast("ブラウザへの保存に失敗しました（ブラウザの保存容量が足りない可能性があります）"); }
 }
 function save() {
   clearTimeout(saveTimer);
@@ -1036,14 +1036,16 @@ const exportItems = () => state.items.filter((it) => it.title || it.pitch || it.
 
 // 1枚の画像。items は exportItems() の一部、start はその最初のカードの通し番号（0始まり）、
 // page / pages は「何枚目／全何枚」（1枚だけのときは出さない）
-// 出力する画像。X のタイムラインで切られにくいよう横長にし、曲のカードを2列に並べる（ユーザー判断）。
-// 3〜4曲は 4:3（2400×1800）、1〜2曲は 2:1（2400×1200）。曲数が奇数のときは、最後のカードを横いっぱいにする。
+// 出力する画像。X のタイムラインで切られない比率にする（ユーザー判断）。
+// ・4曲：横長 4:3（1500×1125）。曲のカードを2列×2段に並べる
+// ・1〜3曲：縦長 3:4（1350×1800）。以前と同じく曲のカードを縦に並べる（style.css の .x-sheet.port）
 // 入りきらない文（曲名・プレゼン内容・歌唱者）と歌って欲しいアイドルは、画像にする直前に fitSheet で「…」に切る
 function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
   const f = brand(state.from);
   const bg = `linear-gradient(160deg, ${tint(f.color, 0.26)} 0%, #fbf8f3 34%, #fbf8f3 66%, ${tint(f.color, 0.18)} 100%)`;
-  const rows = Math.ceil(items.length / 2);
-  return h("div", { class: `x-sheet rows-${rows}`, style: { backgroundImage: bg } },
+  const port = items.length < 4;
+  const rows = port ? items.length : Math.ceil(items.length / 2);
+  return h("div", { class: `x-sheet ${port ? "port" : "land"} rows-${rows}`, style: { backgroundImage: bg } },
     h("div", { class: "x-head" },
       h("div", { class: "x-name" }, state.name.trim() || DEFAULT_NAME),
       h("div", { class: "x-sub" },
@@ -1054,7 +1056,7 @@ function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
     h("div", { class: "x-items" }, items.map((it, j) => {
       const i = start + j;
       const jk = jackets.get(it.id);
-      return h("div", { class: "x-card" + (j === items.length - 1 && items.length % 2 ? " wide" : "") },
+      return h("div", { class: "x-card" + (!port && j === items.length - 1 && items.length % 2 ? " wide" : "") },
         h("div", { class: "x-theme", style: { background: tint(f.color, 0.2), borderBottom: `3px solid ${tint(f.color, 0.45)}` } },
           h("span", { class: "x-no", style: { background: f.color, color: f.ink } }, String(i + 1)),
           h("span", { class: "x-theme-text" }, it.theme.trim() || "オススメ曲")),
@@ -1135,8 +1137,10 @@ function fitSheet(sheet) {
     if (tags) fitTags(tags); // 先にアイドルを決める（残りの高さがプレゼン内容の場所になる）
     const theme = card.querySelector(".x-theme-text");
     fitText(theme, inWidth);
+    // 曲名は2行まで。それでプレゼン内容の最低2行（style.css の min-height）が押し出されるなら1行にする
     const title = card.querySelector(".x-title");
     fitText(title, inLines(2));
+    if (!inBox(card.querySelector(".x-main"))) fitText(title, inLines(1));
     const singer = card.querySelector(".x-singer");
     if (singer) fitText(singer, inLines(2));
     const pitch = card.querySelector(".x-pitch");
@@ -1168,7 +1172,7 @@ function confirmExport() {
   $("#dlg-preexport").showModal();
 }
 
-let lastExport = []; // [{ blob, url, name }]
+let lastExport = []; // [{ blob（JPEG）, url, name, canvas（コピー用の PNG を作る元）, png（作った PNG。コピーのときだけ） }]
 
 // 画像作成中の進み具合（0〜1）と、いま何をしているかの文
 function setProgress(frac, text) {
@@ -1224,20 +1228,21 @@ async function exportImage() {
       await new Promise((r) => setTimeout(r, 60));
       fitSheet(sheet);
       // iPhone(Safari) は1枚のキャンバスが約1,677万画素を超えると描画できないので、
-      // 長いカードで上限を超えるときは解像度を自動で下げる（通常は2倍、最低0.5倍）
+      // 長いカードで上限を超えるときは解像度を自動で下げる（通常は config.js の IMAGE_SCALE 倍、最低0.5倍）
       const MAX_PIXELS = 16_000_000, MAX_SIDE = 16_000;
       const w = sheet.offsetWidth, ht = sheet.offsetHeight;
-      const scale = Math.max(0.5, Math.min(2, Math.sqrt(MAX_PIXELS / (w * ht)), MAX_SIDE / ht));
+      const scale = Math.max(0.5, Math.min(IMAGE_SCALE, Math.sqrt(MAX_PIXELS / (w * ht)), MAX_SIDE / ht));
       const canvas = await html2canvas(sheet, { scale, backgroundColor: "#fbf8f3", logging: false, useCORS: true });
-      const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+      // 保存・共有・ポストは JPEG（PNG の約3分の1の大きさ。config.js の IMAGE_QUALITY）
+      const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", IMAGE_QUALITY));
       if (!blob) throw new Error("toBlob failed");
-      blobs.push(blob);
+      blobs.push({ blob, canvas });
       setProgress(JK_SHARE + (1 - JK_SHARE) * (k + 1) / chunks.length);
     }
     stage.replaceChildren();
 
     for (const e of lastExport) URL.revokeObjectURL(e.url);
-    lastExport = blobs.map((blob, k) => ({ blob, url: URL.createObjectURL(blob), name: fileName(k + 1, blobs.length) }));
+    lastExport = blobs.map(({ blob, canvas }, k) => ({ blob, canvas, url: URL.createObjectURL(blob), name: fileName(k + 1, blobs.length) }));
     renderExportImages();
     const notes = [];
     if (lastExport.length > 1) notes.push(`${items.length}曲を${lastExport.length}枚に分けました（1枚あたり${SONGS_PER_IMAGE}曲）。` +
@@ -1257,7 +1262,7 @@ async function exportImage() {
   }
 }
 
-const fileName = (k = 1, n = 1) => `imas-presen-${state.from}${n > 1 ? `-${k}` : ""}.png`;
+const fileName = (k = 1, n = 1) => `imas-presen-${state.from}${n > 1 ? `-${k}` : ""}.jpg`;
 // 投稿文はハッシュタグと共有URL（内容は画像で伝え、URL を開くとシートを見て試聴できる）
 let lastShareUrl = "";
 // ポスト・共有の文章。画像だけ見て通り過ぎないよう、URLの真上で「このURLから試聴できる」と書く（ユーザー判断。文言は config.js）
@@ -1298,7 +1303,7 @@ function renderExportImages() {
   const many = lastExport.length > 1;
   $("#ex-imgs").replaceChildren(...lastExport.map((e, k) => h("figure", { class: "ex-fig" },
     many ? h("figcaption", {}, `${k + 1} / ${lastExport.length} 枚目`) : null,
-    h("img", { src: e.url, alt: `出力した布教シート${many ? `（${k + 1}枚目）` : ""}` }),
+    h("img", { src: e.url, alt: `出力したプレゼンシート${many ? `（${k + 1}枚目）` : ""}` }),
     many ? h("div", { class: "ex-fig-actions" },
       h("button", { type: "button", class: "btn small", onclick: () => download(k) }, "この画像を保存"),
       h("button", { type: "button", class: "btn small", onclick: () => copyImage(k) }, "この画像をコピー")) : null,
@@ -1309,7 +1314,7 @@ function renderExportImages() {
 const X_MAX_IMAGES = 20;
 function canShareFile() {
   try {
-    return !!navigator.canShare && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] });
+    return !!navigator.canShare && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] });
   } catch { return false; }
 }
 // k を省くと全部保存（複数枚のときは少し間を空けて順に保存する。ブラウザによっては複数ダウンロードの許可を聞かれる）
@@ -1323,7 +1328,11 @@ async function download(k) {
 }
 async function copyImage(k = 0) {
   try {
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": lastExport[k].blob })]);
+    // ブラウザのクリップボードは PNG しか入らないので、コピーのときだけ PNG を作る。
+    // Safari は押した直後に write を呼ばないと断るので、PNG は作り終わるのを待たずに Promise のまま渡す
+    const e = lastExport[k];
+    e.png ??= new Promise((r, j) => e.canvas.toBlob((b) => (b ? r(b) : j(new Error("toBlob failed"))), "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": e.png })]);
     toast(lastExport.length > 1 ? `${k + 1}枚目の画像をコピーしました` : "画像をコピーしました");
     return true;
   } catch {
@@ -1395,7 +1404,7 @@ function wire() {
   $("#ex-copy").onclick = () => copyImage(0);
   $("#ex-share").onclick = async () => {
     try {
-      await navigator.share({ files: lastExport.map((e) => new File([e.blob], e.name, { type: "image/png" })), text: shareText() });
+      await navigator.share({ files: lastExport.map((e) => new File([e.blob], e.name, { type: "image/jpeg" })), text: shareText() });
     } catch (e) { if (e?.name !== "AbortError") toast("共有できませんでした"); }
   };
   $("#ex-x").onclick = async () => {
@@ -1435,7 +1444,7 @@ async function init() {
   await onBrandChange();
 }
 
-// 履修ガチャの「布教シートに感想を書く」から来たとき（sheet#add=ブランド:曲ID）、その曲のカードを足して感想欄を開く。
+// 履修ガチャの「プレゼンシートに感想を書く」から来たとき（sheet#add=ブランド:曲ID）、その曲のカードを足して感想欄を開く。
 // シートが別のブランドなら、ブランドを切り替える確認（changeBrands）を出す。空のカードがあればそれを使い、同じ曲は二重に足さない。
 // 足す処理をしたら true（使い方の自動表示はしない）
 async function addFromGacha() {

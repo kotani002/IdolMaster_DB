@@ -4,12 +4,12 @@
 // 試聴URLは変わることがあるので保存せず、開いたときに iTunes の lookup API でまとめて1回だけ問い合わせる。
 // 試聴の再生・ジャケット・サブスクのリンクなどの部品は common.js（履修ガチャと共通）
 
-import { decodeSheet, codeFromHash, fetchShortCode, ALL_BRAND } from "./share.js?v=e2a73f8f";
+import { decodeSheet, codeFromHash, fetchShortCode, ALL_BRAND } from "./share.js?v=af17f431";
 import {
   $, h, getJSON, toast, inkFor, isLight, own, ownStr, ownList, trackIdOf, jacketOf, singerNote, singerOf, jacketEl,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
-} from "./common.js?v=cd5471b9";
-import { LINKS } from "./config.js?v=e0ecb494";
+} from "./common.js?v=13568a60";
+import { LINKS } from "./config.js?v=fca5d0a0";
 
 const DEFAULT_NAME = "名無しP";
 
@@ -153,7 +153,7 @@ function showError(msg) {
   $(".v-head .brand-line").hidden = true;
   $("#v-items").replaceChildren(h("div", { class: "card v-empty" },
     h("p", {}, msg),
-    h("p", {}, h("a", { class: "btn primary", href: "sheet" }, "布教シートを作る"))));
+    h("p", {}, h("a", { class: "btn primary", href: "sheet" }, "プレゼンシートを作る"))));
 }
 
 async function init() {
