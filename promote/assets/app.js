@@ -1036,14 +1036,16 @@ const exportItems = () => state.items.filter((it) => it.title || it.pitch || it.
 
 // 1枚の画像。items は exportItems() の一部、start はその最初のカードの通し番号（0始まり）、
 // page / pages は「何枚目／全何枚」（1枚だけのときは出さない）
-// 出力する画像。X のタイムラインで切られにくいよう横長にし、曲のカードを2列に並べる（ユーザー判断）。
-// 3〜4曲は 4:3（2400×1800）、1〜2曲は 2:1（2400×1200）。曲数が奇数のときは、最後のカードを横いっぱいにする。
+// 出力する画像。X のタイムラインで切られない比率にする（ユーザー判断）。
+// ・4曲：横長 4:3（2400×1800）。曲のカードを2列×2段に並べる
+// ・1〜3曲：縦長 3:4（2160×2880）。以前と同じく曲のカードを縦に並べる（style.css の .x-sheet.port）
 // 入りきらない文（曲名・プレゼン内容・歌唱者）と歌って欲しいアイドルは、画像にする直前に fitSheet で「…」に切る
 function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
   const f = brand(state.from);
   const bg = `linear-gradient(160deg, ${tint(f.color, 0.26)} 0%, #fbf8f3 34%, #fbf8f3 66%, ${tint(f.color, 0.18)} 100%)`;
-  const rows = Math.ceil(items.length / 2);
-  return h("div", { class: `x-sheet rows-${rows}`, style: { backgroundImage: bg } },
+  const port = items.length < 4;
+  const rows = port ? items.length : Math.ceil(items.length / 2);
+  return h("div", { class: `x-sheet ${port ? "port" : "land"} rows-${rows}`, style: { backgroundImage: bg } },
     h("div", { class: "x-head" },
       h("div", { class: "x-name" }, state.name.trim() || DEFAULT_NAME),
       h("div", { class: "x-sub" },
@@ -1054,7 +1056,7 @@ function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
     h("div", { class: "x-items" }, items.map((it, j) => {
       const i = start + j;
       const jk = jackets.get(it.id);
-      return h("div", { class: "x-card" + (j === items.length - 1 && items.length % 2 ? " wide" : "") },
+      return h("div", { class: "x-card" + (!port && j === items.length - 1 && items.length % 2 ? " wide" : "") },
         h("div", { class: "x-theme", style: { background: tint(f.color, 0.2), borderBottom: `3px solid ${tint(f.color, 0.45)}` } },
           h("span", { class: "x-no", style: { background: f.color, color: f.ink } }, String(i + 1)),
           h("span", { class: "x-theme-text" }, it.theme.trim() || "オススメ曲")),
@@ -1135,8 +1137,10 @@ function fitSheet(sheet) {
     if (tags) fitTags(tags); // 先にアイドルを決める（残りの高さがプレゼン内容の場所になる）
     const theme = card.querySelector(".x-theme-text");
     fitText(theme, inWidth);
+    // 曲名は2行まで。それでプレゼン内容の最低2行（style.css の min-height）が押し出されるなら1行にする
     const title = card.querySelector(".x-title");
     fitText(title, inLines(2));
+    if (!inBox(card.querySelector(".x-main"))) fitText(title, inLines(1));
     const singer = card.querySelector(".x-singer");
     if (singer) fitText(singer, inLines(2));
     const pitch = card.querySelector(".x-pitch");
