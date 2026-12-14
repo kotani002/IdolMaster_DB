@@ -6,14 +6,14 @@
 
 import { decodeSheet, codeFromHash, fetchShortCode, ALL_BRAND } from "./share.js?v=20261214b";
 import {
-  $, h, getJSON, toast, inkFor, isLight, own, ownStr, ownList, trackIdOf, jacketOf, singerNote, jacketEl,
+  $, h, getJSON, toast, inkFor, isLight, own, ownStr, ownList, trackIdOf, jacketOf, singerNote, singerOf, jacketEl,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
-} from "./common.js?v=20261214d";
+} from "./common.js?v=20261214f";
 
 const DEFAULT_NAME = "名無しP";
 
 // ---------------------------------------------------------------- data
-const DB = { brands: [], themes: [], jackets: {}, jacketAlts: {}, previews: {}, songs: {}, idols: {} };
+const DB = { brands: [], themes: [], jackets: {}, jacketAlts: {}, previews: {}, songs: {}, idols: {}, songTags: {} };
 const ALL_COLOR = "#57525f";
 const UNKNOWN_BRAND = { id: "", name: "", short: "", color: ALL_COLOR, ink: "#fff" };
 const brand = (id) => (id === ALL_BRAND.id ? ALL_BRAND : DB.brands.find((b) => b.id === id) || UNKNOWN_BRAND);
@@ -86,7 +86,7 @@ function cardEl(it, idx, f, track) {
   const title = it.title || s?.title || (it.songId != null ? "（曲が見つかりません）" : "（曲名未入力）");
   const alts = altsOf(it.songId, it.brand);
   const jk = (it.alt >= 0 && alts[it.alt]?.jacket) || (it.songId != null ? jacketOf(DB.jackets, it.songId, it.brand) : "");
-  const note = singerNote(s, brand(it.brand).name);
+  const note = it.songId != null ? singerNote(s, brand(it.brand).name, singerOf(DB.songTags, it.brand, it.songId)) : "";
   const members = it.members.map(resolveMember).filter(Boolean);
 
   const btn = h("button", { type: "button", class: "v-play", "aria-label": `「${title}」を試聴する` },
@@ -103,16 +103,18 @@ function cardEl(it, idx, f, track) {
     // 並び：ジャケット｜曲名・歌唱者 → プレゼン内容 → リンク・歌って欲しいアイドル。
     // スマホではジャケットを小さく左に置き、プレゼン内容を横幅いっぱいで上の方に出す（style.css の .v-body）
     h("div", { class: "card-body v-body" },
-      h("div", { class: "v-jacket-wrap" },
-        jacketEl(jk, it.pos),
-        track?.preview ? btn : null),
+      // ジャケットの下に「歌：…」
+      h("div", { class: "jk-col v-jk-col" },
+        h("div", { class: "v-jacket-wrap" },
+          jacketEl(jk, it.pos),
+          track?.preview ? btn : null),
+        note ? h("div", { class: "jk-singer" }, note) : null),
       h("div", { class: "v-head-block" },
         h("div", { class: "v-title-row" },
           // 全ブランドのシートでは、曲ごとにブランドを出す
           f.id === ALL_BRAND.id && it.brand && it.brand !== ALL_BRAND.id
             ? h("span", { class: "v-song-brand", style: { background: brand(it.brand).color, color: brand(it.brand).ink } }, brand(it.brand).name) : null,
-          h("h2", { class: "v-title" }, title),
-          note ? h("div", { class: "v-singers" }, note) : null),
+          h("h2", { class: "v-title" }, title)),
         track?.preview ? h("div", { class: "v-progress", "aria-hidden": "true" }, bar) : null),
       it.pitch ? h("p", { class: "v-pitch" }, it.pitch) : null,
       h("div", { class: "v-rest" },
@@ -169,7 +171,8 @@ async function init() {
     showError("URLが途中で切れているか、壊れているようです。共有されたURLを最後までコピーできているか確認してください。");
     return;
   }
-  [DB.brands, DB.themes, DB.jackets, DB.jacketAlts, DB.previews] = await Promise.all([
+  let tags;
+  [DB.brands, DB.themes, DB.jackets, DB.jacketAlts, DB.previews, tags] = await Promise.all([
     getJSON("data/brands.json"),
     getJSON("data/themes.json", []),
     getJSON("data/jackets.json", {}),
@@ -178,7 +181,9 @@ async function init() {
     // data は「古いものを表示しつつ裏で更新」の設定（_headers）なので、そのままだと試聴データを足した直後に
     // 一度開いたことのある人には、新しく足した曲の試聴が出なかった
     getJSON("data/previews.json", {}, { cache: "no-cache" }),
+    getJSON("data/song_tags.json", {}), // 管理者が決めた歌唱者の表示（singer）
   ]);
+  DB.songTags = tags?.songs || {};
   // 曲名・歌唱者は曲のブランドの曲一覧から、アイドルの色はアイドル一覧から補う
   const known = new Set(DB.brands.map((b) => b.id));
   const songBrands = [...new Set(sheet.items.map((it) => it.brand))].filter((b) => known.has(b));

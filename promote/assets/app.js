@@ -38,7 +38,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 
 // ---------------------------------------------------------------- data
 
-const DB = { brands: [], themes: [], jackets: {}, jacketAlts: {}, meta: {}, events: [], units: {}, songs: {}, idols: {}, aliases: new Map() };
+const DB = { brands: [], themes: [], jackets: {}, jacketAlts: {}, meta: {}, events: [], units: {}, songs: {}, idols: {}, aliases: new Map(), singers: new Map() };
 
 // 楽曲のジャケット。越境曲はブランドごとに別の盤があるので「ブランド:曲ID」を先に見る
 function jacketOf(songId, brandId) {
@@ -186,7 +186,11 @@ async function loadAliases() {
     for (const [k, v] of Object.entries(tags?.songs || {})) {
       const list = Array.isArray(v?.aliases) ? v.aliases.filter((a) => typeof a === "string" && a.trim()) : [];
       if (list.length) DB.aliases.set(k, list.map((a) => [a.trim(), norm(a)]));
+      // 管理者が決めた歌唱者の表示（ジャケットの下の「歌：…」）
+      if (typeof v?.singer === "string" && v.singer.trim()) DB.singers.set(k, v.singer.trim().slice(0, 60));
     }
+    // 読み込む前に描いたカードの「歌：…」を付け直す
+    for (const el of document.querySelectorAll(".card[data-id] .jacket")) el._drawSinger?.();
   } catch {}
 }
 const aliasesOf = (b, s) => DB.aliases.get(`${b}:${s.id}`) || DB.aliases.get(String(s.id)) || [];
@@ -577,10 +581,14 @@ function cardEl(it, idx) {
   };
   drawTags();
 
+  // ジャケットの下に「歌：…」（曲を選んだ・変えたときは paintJacket から描き直す）
+  const singer = h("div", { class: "jk-singer" });
+  jacket._drawSinger = () => { const t = singerLine(it); singer.textContent = t; singer.hidden = !t; };
+  jacket._drawSinger();
   card.append(
     head, chips,
     h("div", { class: "card-body" },
-      jacket,
+      h("div", { class: "jk-col sheet-jk" }, jacket, singer),
       h("div", { class: "card-main" },
         songField,
         pitchBox,
@@ -610,6 +618,15 @@ function idolKana(name) {
     for (const list of Object.values(DB.idols)) for (const i of list || []) if (i.kana && !kanaByName.has(i.name)) kanaByName.set(i.name, i.kana);
   }
   return kanaByName.get(name) || "";
+}
+// ジャケットの下に出す「歌：…」。管理者が決めた表示（song_tags.json の singer）があればそれ、無ければ自動（ユーザー判断）
+function singerLine(it) {
+  if (!it.songId) return "";
+  const b = it.brand || state.from;
+  const custom = DB.singers.get(`${b}:${it.songId}`) || DB.singers.get(String(it.songId));
+  if (custom) return `歌：${custom}`;
+  const s = (DB.songs[b] || []).find((x) => String(x.id) === String(it.songId));
+  return s ? singerNote(s, b) : "";
 }
 function singerNote(s, b = state.from) {
   // 全体曲は「歌：SideM全体」のようにブランド名＋全体（ユーザー判断）。複数ユニットは「歌：Beit、Jupiter、THE 虎牙道」
@@ -685,6 +702,7 @@ async function jacketPos(url, pos) {
 // ジャケット枠の表示：画像 / 選曲待ち / ジャケット無し・読み込み失敗（NOW PRINTING）
 // typing=true の間は入力途中なので失敗表示にしない
 function paintJacket(el, it, typing = false) {
+  el._drawSinger?.();
   const span = el.querySelector("span");
   const token = (el._tok = (el._tok || 0) + 1);
   // 押せるのは公式ジャケットが複数ある曲だけ
@@ -1090,8 +1108,10 @@ function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
           h("span", { class: "x-no", style: { background: f.color, color: f.ink } }, String(i + 1)),
           h("span", {}, it.theme.trim() || "オススメ曲")),
         h("div", { class: "x-body" },
-          h("div", { class: "x-jacket", style: jk.src ? { backgroundImage: `url("${jk.src}")`,
-            ...(jk.pos === FIT_WHOLE ? { backgroundSize: "contain", backgroundPosition: "center" } : { backgroundPosition: jk.pos }) } : {} }, jk.src ? "" : "NO IMAGE"),
+          h("div", { class: "x-jk-col" },
+            h("div", { class: "x-jacket", style: jk.src ? { backgroundImage: `url("${jk.src}")`,
+              ...(jk.pos === FIT_WHOLE ? { backgroundSize: "contain", backgroundPosition: "center" } : { backgroundPosition: jk.pos }) } : {} }, jk.src ? "" : "NO IMAGE"),
+            singerLine(it) ? h("div", { class: "x-singer" }, singerLine(it)) : null),
           h("div", { class: "x-main" },
             // 全ブランドのシートでは、曲ごとにブランドを出す
             isAll() && songBrand(it) !== ALL_BRAND.id ? h("div", { class: "x-brand", style: { background: brand(songBrand(it)).color, color: brand(songBrand(it)).ink } }, brand(songBrand(it)).name) : null,
