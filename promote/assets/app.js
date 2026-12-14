@@ -4,13 +4,13 @@
 // ファイルを変えたら、commit の前に python scripts/update_versions.py を実行する（import の ?v= を自動で付け直す）
 
 // 共有URL（シートの中身を URL に入れる）。曲数・人数・文字数の上限（LIMITS）も share.js にある
-import { packState, shareUrl, encodeSheet, createShortUrl, ALL_BRAND, LIMITS } from "./share.js?v=e2a73f8f";
+import { packState, shareUrl, encodeSheet, createShortUrl, ALL_BRAND, LIMITS } from "./share.js?v=af17f431";
 // 共有ページ・履修ガチャと同じ部品
 import {
   $, h, getJSON, toast, hexToRgb, inkFor, isLight, NOT_UNIT, dropShodai, NOW_PRINTING, singerNote as singerNoteBase,
-} from "./common.js?v=cd5471b9";
+} from "./common.js?v=7847a995";
 // 文言・1枚の曲数などの設定
-import { HASHTAG, DEFAULT_NAME, SONGS_PER_IMAGE, LISTEN_LEAD, LISTEN_BAND } from "./config.js?v=e0ecb494";
+import { HASHTAG, DEFAULT_NAME, SONGS_PER_IMAGE, LISTEN_LEAD, LISTEN_BAND } from "./config.js?v=326f1b37";
 
 const STORE_KEY = "imas-presen-v2"; // v2: 初期状態を「曲なし」に変更したので、以前の下書きは引き継がない
 // CORS 非対応の画像は出力時だけプロキシ経由で読む（600px に縮小して軽くする）
@@ -129,7 +129,7 @@ function saveNow() {
   clearTimeout(saveTimer);
   if (!state) return;
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
-  catch { toast("ブラウザへの保存に失敗しました（端末画像が大きすぎる可能性があります）"); }
+  catch { toast("ブラウザへの保存に失敗しました（ブラウザの保存容量が足りない可能性があります）"); }
 }
 function save() {
   clearTimeout(saveTimer);
@@ -1302,7 +1302,7 @@ function renderExportImages() {
   const many = lastExport.length > 1;
   $("#ex-imgs").replaceChildren(...lastExport.map((e, k) => h("figure", { class: "ex-fig" },
     many ? h("figcaption", {}, `${k + 1} / ${lastExport.length} 枚目`) : null,
-    h("img", { src: e.url, alt: `出力した布教シート${many ? `（${k + 1}枚目）` : ""}` }),
+    h("img", { src: e.url, alt: `出力したプレゼンシート${many ? `（${k + 1}枚目）` : ""}` }),
     many ? h("div", { class: "ex-fig-actions" },
       h("button", { type: "button", class: "btn small", onclick: () => download(k) }, "この画像を保存"),
       h("button", { type: "button", class: "btn small", onclick: () => copyImage(k) }, "この画像をコピー")) : null,
@@ -1439,7 +1439,7 @@ async function init() {
   await onBrandChange();
 }
 
-// 履修ガチャの「布教シートに感想を書く」から来たとき（sheet#add=ブランド:曲ID）、その曲のカードを足して感想欄を開く。
+// 履修ガチャの「プレゼンシートに感想を書く」から来たとき（sheet#add=ブランド:曲ID）、その曲のカードを足して感想欄を開く。
 // シートが別のブランドなら、ブランドを切り替える確認（changeBrands）を出す。空のカードがあればそれを使い、同じ曲は二重に足さない。
 // 足す処理をしたら true（使い方の自動表示はしない）
 async function addFromGacha() {

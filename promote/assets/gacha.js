@@ -1,5 +1,5 @@
 // 履修ガチャ（gacha.html）：知らないブランドの曲を、方向性を選んで1曲ずつ引く。その場で試聴して、
-// 気に入ったらサブスク（Apple Music・Spotify・YouTube Music・Amazon Music）で聴く／布教シートに感想を書く。
+// 気に入ったらサブスク（Apple Music・Spotify・YouTube Music・Amazon Music）で聴く／プレゼンシートに感想を書く。
 //   候補はお試し視聴できる曲（data/previews.json）だけ（876プロだけは、試聴が無くてもジャケットがあれば候補にする）。
 //   引いた曲を試聴すると「履修した曲」としてこの端末に記録する（localStorage。試聴が無い曲は、サブスクのリンクを開いたら記録）。
 //
@@ -15,8 +15,8 @@
 import {
   $, h, getJSON, toast, own, ownList, trackIdOf, jacketOf, singerNote, SINGER_MAX, jacketEl, NOT_UNIT, dropShodai,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
-} from "./common.js?v=cd5471b9";
-import { LINKS } from "./config.js?v=e0ecb494";
+} from "./common.js?v=7847a995";
+import { LINKS } from "./config.js?v=326f1b37";
 
 const STORE_KEY = "imas-gacha-v1";
 const DRAFT_KEY = "imas-gacha-tags-draft-v1";
@@ -79,7 +79,7 @@ function cleanEntry(e, b) {
   if (Array.isArray(e.units)) out.units = [...new Set(e.units.filter((u) => typeof u === "string" && u.trim()).map((u) => u.trim().slice(0, 40)))].slice(0, 5);
   // ほかのブランド限定のタグ（シンデレラの曲に「Luna」など）は付けない
   if (Array.isArray(e.attrs)) { const ok = attrsFor(b); out.attrs = [...new Set(e.attrs.filter((a) => ok.includes(a)))].slice(0, MAX_ATTRS); }
-  // 略称（布教シートの曲の検索で使う。「ハピラキ」など。表記ゆれは検索側で吸収するので1通りでよい）
+  // 略称（プレゼンシートの曲の検索で使う。「ハピラキ」など。表記ゆれは検索側で吸収するので1通りでよい）
   // 歌唱者の表示（ジャケットの下の「歌：…」。「ALSTROMERIA」など。空なら曲のデータから自動）
   if (typeof e.singer === "string" && e.singer.trim()) out.singer = e.singer.trim().slice(0, SINGER_MAX);
   if (Array.isArray(e.aliases)) out.aliases = [...new Set(e.aliases.filter((a) => typeof a === "string" && a.trim()).map((a) => a.trim().slice(0, 30)))].slice(0, MAX_ALIASES);
@@ -453,7 +453,7 @@ function resultCard({ brand: b, song: s, track }) {
     ),
     h("div", { class: "g-actions" },
       h("button", { type: "button", class: "btn primary", onclick: draw }, "🎲 もう1曲引く"),
-      h("a", { class: "btn", href: `sheet#add=${encodeURIComponent(songKey(b, s))}` }, "✎ 布教シートに感想を書く"),
+      h("a", { class: "btn", href: `sheet#add=${encodeURIComponent(songKey(b, s))}` }, "✎ プレゼンシートに感想を書く"),
     ),
     // 管理者用の編集画面では、1曲のときもその場で方向性を付けられる
     EDIT ? editRow(b, s, { compact: true }) : null,
@@ -507,7 +507,7 @@ function editRow(b, s, { compact = false } = {}) {
   });
   units.onchange = () => setDraft(b, s, { units: units.value.split(/[,、]/) });
   const aliases = h("input", {
-    type: "text", value: (cleanEntry(overrideOf(b, s), b).aliases || []).join(", "), placeholder: "略称（, 区切り。布教シートの検索用）",
+    type: "text", value: (cleanEntry(overrideOf(b, s), b).aliases || []).join(", "), placeholder: "略称（, 区切り。プレゼンシートの検索用）",
     "aria-label": `「${s.title}」の略称`,
   });
   aliases.onchange = () => setDraft(b, s, { aliases: aliases.value.split(/[,、]/) });

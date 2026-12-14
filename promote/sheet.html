@@ -6,18 +6,18 @@
 <!-- ジャケット画像の配信元（シャイニーカラーズのランティスサイトなど）は、他サイトからの参照元付きの読み込みを
      「hotlinked」画像に差し替えるため、参照元を送らない -->
 <meta name="referrer" content="no-referrer">
-<!-- 布教シート（エディタ）。以前はトップページ（index.html）だった。旧URLからの転送はトップページ（index.html）が受け持つ -->
+<!-- プレゼンシート（エディタ）。以前はトップページ（index.html）だった。旧URLからの転送はトップページ（index.html）が受け持つ -->
 <script>
   // 起動中は画面を隠して「読み込み中…」を出している（class="booting"、app.js の初期化完了で外れる）。
   // スクリプトの読み込みに失敗しても画面が隠れたままにならないよう、一定時間で必ず外す
   setTimeout(function () { document.documentElement.classList.remove("booting"); }, 10000);
 </script>
 <noscript><style>html.booting .topbar, html.booting .wrap { visibility: visible; opacity: 1; } html.booting .boot { display: none; }</style></noscript>
-<title>布教シート｜アイマス楽曲プレゼンシート</title>
+<title>プレゼンシートを作る｜アイマス楽曲プレゼンシート</title>
 <link rel="canonical" href="https://imasfan-presen.pages.dev/sheet">
-<meta name="description" content="アイドルマスターの推しブランドの曲を、プレゼン文と歌ってほしいアイドルと一緒に1枚の画像にできる非公式ファンメイドツール。">
-<meta property="og:title" content="布教シート｜アイマス楽曲プレゼンシート">
-<meta property="og:description" content="ブランドの垣根を越えて、推し曲をプレゼンしよう。推し曲とプレゼン文・歌ってほしいアイドルを1枚の画像にできる非公式ファンメイドツール。">
+<meta name="description" content="アイドルマスターの推しブランドの曲を、プレゼン文と歌って欲しいアイドルと一緒に画像にできる非公式ファンメイドツール。">
+<meta property="og:title" content="プレゼンシートを作る｜アイマス楽曲プレゼンシート">
+<meta property="og:description" content="ブランドの垣根を越えて、推し曲をプレゼンしよう。推し曲とプレゼン文・歌って欲しいアイドルを画像にできる非公式ファンメイドツール。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://imasfan-presen.pages.dev/sheet">
 <meta property="og:site_name" content="アイマス楽曲プレゼンシート">
@@ -28,7 +28,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="アイマス楽曲プレゼンシート：ブランドの垣根を越えて、曲を届けよう。曲のプレゼンを1枚で簡単に">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="布教シート｜アイマス楽曲プレゼンシート">
+<meta name="twitter:title" content="プレゼンシートを作る｜アイマス楽曲プレゼンシート">
 <meta name="twitter:description" content="ブランドの垣根を越えて、推し曲をプレゼンしよう。">
 <meta name="twitter:image" content="https://imasfan-presen.pages.dev/assets/ogp.png?v=0fb5237e">
 <meta name="theme-color" content="#fff8ec">
@@ -49,7 +49,7 @@
     <!-- 左上はトップ（入口）へのリンク -->
     <a class="brand-mark" href="./" title="トップへ">
       <span class="brand-kicker">IDOLM@STER</span>
-      <h1>布教シート</h1>
+      <h1>プレゼンシート</h1>
     </a>
     <div class="topbar-actions">
       <!-- 幅の狭いスマホでは「？」だけにする（style.css） -->
@@ -167,11 +167,12 @@
         <ul>
           <li>プロデューサー名は画像の一番上に入ります（未入力なら「名無しP」）。</li>
           <li>曲を選ぶとジャケットが自動で入ります。お題（「まず聴いてほしい曲」など）も選べます。</li>
-          <li>「＋ アイドルを選ぶ」で、歌ってほしいアイドルを1曲10人まで入れられます。</li>
+          <li>「＋ アイドルを選ぶ」で、歌って欲しいアイドルを1曲10人まで入れられます。</li>
           <li>「新しい曲を追加する」で8曲まで。カードの「↑」「↓」で並べ替えられます。</li>
-          <li>画像は4曲で1枚が目安です。保存・X へのポストができ、ポストの投稿文には共有URLが入ります。</li>
-          <li>共有URLを開いた人は、曲・お題・プレゼン内容・歌ってほしいアイドルを見て、曲をお試し視聴（Apple Music・約30秒）できます。</li>
-          <li>入力した内容はお使いの端末に保存されます。共有URLを作るときだけ、シートの内容をサーバーに保存します。</li>
+          <li>画像は4曲で1枚です（4曲は横長、3曲以下は縦長）。保存・X へのポストができ、ポストの投稿文には共有URLが入ります。</li>
+          <li>画像に入りきらない長い文や、多い「歌って欲しいアイドル」は「…」で省略します。共有URLの先では全部見られます。</li>
+          <li>共有URLを開いた人は、曲・お題・プレゼン内容・歌って欲しいアイドルを見て、曲をお試し視聴（Apple Music・約30秒）できます。</li>
+          <li>入力内容は、お使いのブラウザに保存されます。「画像を作る」で共有URLを作るときだけ、シートの内容をサーバーに保存します。</li>
         </ul>
       </details>
       <p class="muted small">この説明は右上の「使い方」（スマホでは「？」）からいつでも見られます。</p>
@@ -190,9 +191,9 @@
       <button type="button" class="icon-btn" id="pre-close" aria-label="閉じる">×</button>
     </div>
     <ul class="pre-notes">
-      <li>入力した布教シート（名前・曲・プレゼン内容・歌って欲しいアイドル）を、そのまま画像にします。</li>
+      <li>入力したプレゼンシート（名前・曲・プレゼン内容・歌って欲しいアイドル）を画像にします。入りきらない文は「…」で省略します（共有URLの先では全部見られます）。</li>
       <li>共有URLも作ります。シートの内容はサーバーに保存され、URLを知っている人は誰でも見られます。</li>
-      <li>画像は<strong>4曲で1枚</strong>が目安です。曲が多いときは、何枚かに分かれます。</li>
+      <li>画像は<strong>4曲で1枚</strong>です。曲が多いときは、何枚かに分かれます。</li>
       <li id="pre-count"></li>
     </ul>
     <div class="dlg-foot">
@@ -242,6 +243,6 @@
 <div id="export-stage" aria-hidden="true"></div>
 
 <!-- 画像作成の部品（html2canvas）は、ページを開くのが遅くならないよう、ここでは読まずに app.js（loadHtml2canvas）で後から読む -->
-<script src="assets/app.js?v=77ba46c7" type="module"></script>
+<script src="assets/app.js?v=8518e816" type="module"></script>
 </body>
 </html>
