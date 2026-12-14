@@ -1,13 +1,14 @@
-// 共有ページ（view.html）：URL の # に入ったシートを表示し、曲を Apple Music の試聴（約30秒）で聴けるようにする
+// 共有ページ（view.html）：共有されたシートを表示し、曲を Apple Music の試聴（約30秒）で聴けるようにする。
+// シートは短いURL（view?s=ID。サーバーに保存したもの）か、長いURL（view#コード）から読む。プレゼン内容も出す
 // 試聴の曲は data/previews.json（楽曲ID → Apple Music の trackId。scripts/fetch_previews_itunes.py で作成）。
 // 試聴URLは変わることがあるので保存せず、開いたときに iTunes の lookup API でまとめて1回だけ問い合わせる。
 // 試聴の再生・ジャケット・サブスクのリンクなどの部品は common.js（履修ガチャと共通）
 
-import { decodeSheet, codeFromHash } from "./share.js?v=20261124c";
+import { decodeSheet, codeFromHash, fetchShortCode, ALL_BRAND } from "./share.js?v=20261214b";
 import {
   $, h, getJSON, toast, inkFor, isLight, own, ownStr, ownList, trackIdOf, jacketOf, singerNote, jacketEl,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
-} from "./common.js?v=20261205a";
+} from "./common.js?v=20261214d";
 
 const DEFAULT_NAME = "名無しP";
 
@@ -15,7 +16,7 @@ const DEFAULT_NAME = "名無しP";
 const DB = { brands: [], themes: [], jackets: {}, jacketAlts: {}, previews: {}, songs: {}, idols: {} };
 const ALL_COLOR = "#57525f";
 const UNKNOWN_BRAND = { id: "", name: "", short: "", color: ALL_COLOR, ink: "#fff" };
-const brand = (id) => DB.brands.find((b) => b.id === id) || UNKNOWN_BRAND;
+const brand = (id) => (id === ALL_BRAND.id ? ALL_BRAND : DB.brands.find((b) => b.id === id) || UNKNOWN_BRAND);
 const altsOf = (songId, b) => (songId == null ? [] : ownList(DB.jacketAlts, `${b}:${songId}`).length
   ? ownList(DB.jacketAlts, `${b}:${songId}`) : ownList(DB.jacketAlts, String(songId)));
 const songOf = (it) => (it.songId == null ? null : ownList(DB.songs, it.brand).find((s) => String(s.id) === String(it.songId)) || null);
@@ -93,27 +94,33 @@ function cardEl(it, idx, f, track) {
   const bar = h("span", { class: "v-progress-bar" });
   const links = h("div", { class: "v-links" },
     track?.preview ? null : h("span", { class: "v-nopreview" }, "試聴はありません"),
-    linkEls(musicLinks(title, track), ["apple", "spotify"]));
+    linkEls(musicLinks(title, track), ["apple", "spotify", "youtube"]));
 
   const el = h("article", { class: "card v-card" + (track?.preview ? " has-preview" : "") },
     h("div", { class: "card-theme" },
       h("span", { class: "card-no" }, String(idx + 1)),
       h("span", { class: "v-theme" }, themeText(it.theme) || "オススメ曲")),
-    h("div", { class: "card-body" },
+    // 並び：ジャケット｜曲名・歌唱者 → プレゼン内容 → リンク・歌って欲しいアイドル。
+    // スマホではジャケットを小さく左に置き、プレゼン内容を横幅いっぱいで上の方に出す（style.css の .v-body）
+    h("div", { class: "card-body v-body" },
       h("div", { class: "v-jacket-wrap" },
         jacketEl(jk, it.pos),
         track?.preview ? btn : null),
-      h("div", { class: "card-main" },
+      h("div", { class: "v-head-block" },
         h("div", { class: "v-title-row" },
+          // 全ブランドのシートでは、曲ごとにブランドを出す
+          f.id === ALL_BRAND.id && it.brand && it.brand !== ALL_BRAND.id
+            ? h("span", { class: "v-song-brand", style: { background: brand(it.brand).color, color: brand(it.brand).ink } }, brand(it.brand).name) : null,
           h("h2", { class: "v-title" }, title),
           note ? h("div", { class: "v-singers" }, note) : null),
-        track?.preview ? h("div", { class: "v-progress", "aria-hidden": "true" }, bar) : null,
+        track?.preview ? h("div", { class: "v-progress", "aria-hidden": "true" }, bar) : null),
+      it.pitch ? h("p", { class: "v-pitch" }, it.pitch) : null,
+      h("div", { class: "v-rest" },
         links,
         members.length ? h("div", { class: "members" },
           h("div", { class: "members-label" }, "歌って欲しいアイドル"),
           h("div", { class: "tags" }, members.map((m) =>
-            h("span", { class: "tag v-tag" + (isLight(m.color) ? " light" : ""), style: { "--tag-bg": m.color, "--tag-ink": inkFor(m.color) } }, m.name)))) : null,
-      ),
+            h("span", { class: "tag v-tag" + (isLight(m.color) ? " light" : ""), style: { "--tag-bg": m.color, "--tag-ink": inkFor(m.color) } }, m.name)))) : null),
     ),
   );
   const i = player.cards.length;
@@ -122,17 +129,38 @@ function cardEl(it, idx, f, track) {
   return el;
 }
 
+// シートを聴き終えた人の次の行き先：このブランドの他の曲（履修ガチャ）・自分もおすすめを作る
+function showNext(f) {
+  const box = $("#v-next");
+  const one = f.id && f.id !== ALL_BRAND.id; // 1つのブランドのシート
+  const toGacha = one ? `gacha?brand=${encodeURIComponent(f.id)}` : "gacha";
+  box.replaceChildren(
+    h("h2", { class: "v-next-title" }, one ? `${f.name}の曲をもっと聴く` : "アイマスの曲をもっと聴く"),
+    h("p", { class: "muted small" }, "履修ガチャで1曲ずつ引いて、その場でお試し視聴できます。"),
+    h("div", { class: "v-next-actions" },
+      h("a", { class: "btn primary", href: toGacha }, one ? `🎲 ${f.short}の曲をガチャで聴く` : "🎲 履修ガチャで聴く"),
+      h("a", { class: "btn", href: "sheet" }, "📣 自分もおすすめを作る")),
+  );
+  box.hidden = false;
+}
+
 function showError(msg) {
   $("#v-name").textContent = "シートを開けませんでした";
   $("#v-brand").hidden = true;
   $(".v-head .brand-line").hidden = true;
   $("#v-items").replaceChildren(h("div", { class: "card v-empty" },
     h("p", {}, msg),
-    h("p", {}, h("a", { class: "btn primary", href: "sheet" }, "楽曲プレゼンシートを作る"))));
+    h("p", {}, h("a", { class: "btn primary", href: "sheet" }, "布教シートを作る"))));
 }
 
 async function init() {
-  const code = codeFromHash();
+  // 短いURL（?s=ID）なら、保存したシートを取りに行く
+  const sid = new URLSearchParams(location.search).get("s");
+  let code = null;
+  if (sid) {
+    try { code = await fetchShortCode(sid); } catch (e) { console.error(e); }
+    if (!code) { showError("シートが見つかりませんでした。共有されたURLを最後までコピーできているか確認してください。"); return; }
+  } else code = codeFromHash();
   if (!code) { showError("URLにシートの内容が入っていません。共有されたURLを最後までコピーできているか確認してください。"); return; }
   let sheet;
   try { sheet = decodeSheet(code); }
@@ -175,6 +203,7 @@ async function init() {
   const tid = (it) => trackIdOf(DB.previews, it.brand, it.songId);
   const tracks = await lookupTracks([...new Set(sheet.items.map(tid).filter(Boolean))]);
   $("#v-items").replaceChildren(...sheet.items.map((it, i) => cardEl(it, i, f, tracks.get(tid(it)))));
+  showNext(f);
 
   const playable = player.cards.filter((c) => c.preview).length;
   player.total = sheet.items.length;

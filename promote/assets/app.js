@@ -2,7 +2,7 @@
 // データ: data/*.json（scripts/fetch_data.py で ふじわらはじめAPI から生成）
 
 // 共有URL（シートの中身を URL に入れる。share.js を変えたら ?v= を上げる。view.js も同じ）
-import { packState, shareUrl } from "./share.js?v=20261124c";
+import { packState, shareUrl, encodeSheet, createShortUrl, ALL_BRAND } from "./share.js?v=20261214b";
 
 const STORE_KEY = "imas-presen-v2"; // v2: 初期状態を「曲なし」に変更したので、以前の下書きは引き継がない
 const HASHTAG = "#アイマス楽曲プレゼン";
@@ -38,7 +38,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 
 // ---------------------------------------------------------------- data
 
-const DB = { brands: [], themes: [], jackets: {}, jacketAlts: {}, meta: {}, events: [], units: {}, songs: {}, idols: {} };
+const DB = { brands: [], themes: [], jackets: {}, jacketAlts: {}, meta: {}, events: [], units: {}, songs: {}, idols: {}, aliases: new Map() };
 
 // 楽曲のジャケット。越境曲はブランドごとに別の盤があるので「ブランド:曲ID」を先に見る
 function jacketOf(songId, brandId) {
@@ -102,7 +102,25 @@ async function withLoading(task) {
     if (!wasBooting) root.classList.remove("booting");
   }
 }
-const brand = (id) => DB.brands.find((b) => b.id === id) || DB.brands[0];
+const brand = (id) => (id === ALL_BRAND.id ? ALL_BRAND : DB.brands.find((b) => b.id === id) || DB.brands[0]);
+// 「全ブランド」のシートか（曲はどのブランドからでも選べる。カードごとの曲のブランドは it.brand）
+const isAll = () => state.from === ALL_BRAND.id;
+// おすすめするブランドの曲・アイドルを読む（全ブランドなら全部）
+const ensureFrom = () => (isAll() ? Promise.all(pickableBrands().map((b) => ensureBrand(b.id))) : ensureBrand(state.from));
+// 検索に使う曲の一覧と、曲 → その曲のブランド。全ブランドのときは、ブランドの並び順に全部をつなげる
+// （ブランドを越えた曲は複数のブランドの一覧にあるので、同じ曲IDは最初のブランドの1曲だけにする）
+const songBrandMap = new WeakMap();
+function poolSongs() {
+  const ids = isAll() ? pickableBrands().map((b) => b.id) : [state.from];
+  const seen = new Set(), out = [];
+  for (const b of ids) for (const s of DB.songs[b] || []) {
+    if (!songBrandMap.has(s)) songBrandMap.set(s, b);
+    if (isAll() && seen.has(String(s.id))) continue;
+    seen.add(String(s.id)); out.push(s);
+  }
+  return out;
+}
+const poolBrand = (s) => songBrandMap.get(s) || state.from;
 // おすすめするブランドとして選べるブランド。selectable:false は歌唱メンバーの候補にだけ出す（楽曲データがないブランド）
 const isPickable = (b) => b.selectable !== false;
 const pickableBrands = () => DB.brands.filter(isPickable);
@@ -160,6 +178,28 @@ function norm(s) {
     .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
     .replace(/[\s・☆★♪!！?？、。,.\-ー〜~'’"”()（）「」『』]/g, "");
 }
+
+// 曲の略称：「ブランド:曲ID」（または曲IDだけ）→ 略称（norm したもの）の一覧
+async function loadAliases() {
+  try {
+    const tags = await getJSON("data/song_tags.json");
+    for (const [k, v] of Object.entries(tags?.songs || {})) {
+      const list = Array.isArray(v?.aliases) ? v.aliases.filter((a) => typeof a === "string" && a.trim()) : [];
+      if (list.length) DB.aliases.set(k, list.map((a) => [a.trim(), norm(a)]));
+    }
+  } catch {}
+}
+const aliasesOf = (b, s) => DB.aliases.get(`${b}:${s.id}`) || DB.aliases.get(String(s.id)) || [];
+// 読みが近い曲を探すための形（norm に加えて小さい「っ」も無視する。「はっぴー」→「はぴ」）
+const loose = (s) => norm(s).replace(/っ/g, "");
+// q の文字が t の中に順番どおりに入っているか（「はぴらき」は「はぴらきじぇとましん」に入っている）
+function inOrder(q, t) {
+  let i = 0;
+  for (const c of t) if (c === q[i] && ++i === q.length) return true;
+  return false;
+}
+// 読みが近い曲は、多くなりすぎないようにこの数まで
+const LOOSE_MAX = 10;
 
 function hexToRgb(hex) {
   let x = (hex || "").replace("#", "");
@@ -221,7 +261,8 @@ function renderHead() {
   nameIn.oninput = () => { state.name = nameIn.value; syncFilled(); save(); };
 
   const s = $("#sel-from");
-  s.replaceChildren(...pickableBrands().map((b) => h("option", { value: b.id }, b.name)));
+  s.replaceChildren(...pickableBrands().map((b) => h("option", { value: b.id }, b.name)),
+    h("option", { value: ALL_BRAND.id }, "全ブランド（ブランドを混ぜる）"));
   s.value = state.from;
   s.onchange = () => changeBrands(s.value);
 }
@@ -229,7 +270,8 @@ function renderHead() {
 // おすすめするブランドが変わると、別ブランドの曲が入ったカードは矛盾するので確認してリセットする。
 // 選んだお題もブランドに合わせて選び直すものなので、すべてのカードで消す
 async function changeBrands(nextFrom) {
-  const stale = state.items.filter((it) => it.title.trim() && songBrand(it) !== nextFrom);
+  // 全ブランドにするときは、どの曲もそのまま使える
+  const stale = nextFrom === ALL_BRAND.id ? [] : state.items.filter((it) => it.title.trim() && songBrand(it) !== nextFrom);
   const themed = state.items.filter((it) => it.theme.trim());
   if (stale.length) {
     const names = [...new Set(stale.map((it) => brand(songBrand(it)).name))].join("・");
@@ -255,7 +297,7 @@ async function changeBrands(nextFrom) {
 }
 
 async function onBrandChange() {
-  await withLoading(() => ensureBrand(state.from));
+  await withLoading(ensureFrom);
   $("#sel-from").value = state.from;
   applyBrandColors();
   renderItems();
@@ -389,9 +431,9 @@ function cardEl(it, idx) {
   const pick = (s) => {
     if (document.activeElement === songIn) songIn.blur();
     pickedAt = performance.now();
-    it.title = s.title; it.songId = s.id; it.url = s.url; it.brand = state.from;
+    it.title = s.title; it.songId = s.id; it.url = s.url; it.brand = poolBrand(s);
     // 楽曲の公式ジャケットにする（無ければ NOW PRINTING）
-    const jk = jacketOf(s.id, state.from) || "";
+    const jk = jacketOf(s.id, it.brand) || "";
     Object.assign(it, { jacket: jk, jacketAuto: !!jk, jacketAlt: false, jkPos: "auto" });
     paintJacket(jacket, it);
     songIn.value = s.title;
@@ -406,7 +448,8 @@ function cardEl(it, idx) {
           // pointerdown は入力欄からフォーカスが外れて候補が閉じないように止めるだけ
           onpointerdown: (e) => e.preventDefault(),
           onclick: () => pick(s),
-        }, s.title, hitNote.has(s) ? h("small", {}, hitNote.get(s))
+        }, isAll() ? h("span", { class: "sg-brand", style: { background: brand(poolBrand(s)).color, color: brand(poolBrand(s)).ink } }, brand(poolBrand(s)).short) : null,
+        s.title, hitNote.has(s) ? h("small", {}, hitNote.get(s))
           : s.kana && norm(s.kana) !== norm(s.title) ? h("small", {}, s.kana) : null))
       : [h("li", { class: "empty" }, "見つかりません（このまま自由入力もできます）")]));
     list.hidden = false;
@@ -415,14 +458,18 @@ function cardEl(it, idx) {
   const search = () => {
     const q = norm(songIn.value);
     if (!q) { results = []; close(); return; }
-    const songs = DB.songs[state.from] || [];
+    // 全ブランドのシートは全ブランドの曲から（同じ曲が複数のブランドにあるときは先のブランドの1曲だけ）
+    const songs = poolSongs();
     const starts = [], contains = [], byUnit = [], byUnitPart = [], bySinger = [], bySingerPart = [];
     hitNote = new Map();
-    // ユニット名（よみでも可）：完全一致はそのユニットの曲を全部、2文字以上の部分一致でも出す（例：「すとれい」→ストレイライト）
+    // 名前の一部で探すのは2文字から。ただし漢字は1文字でも探す（「翼」→伊吹翼、「凛」→渋谷凛）。
+    // かな・英字の1文字（「あ」「a」）はほとんどの人に当たってしまうので探さない
+    const partOk = q.length >= 2 || /[\u3400-\u9fff\uf900-\ufaff々]/.test(q);
+    // ユニット名（よみでも可）：完全一致はそのユニットの曲を全部、部分一致でも出す（例：「すとれい」→ストレイライト）
     const unitMatch = (u) => {
       const a = norm(u), k = norm(DB.units[u]);
       if (a === q || k === q) return 2;
-      return q.length >= 2 && (a.includes(q) || (k && k.includes(q))) ? 1 : 0;
+      return partOk && (a.includes(q) || (k && k.includes(q))) ? 1 : 0;
     };
     for (const s of songs) {
       const a = norm(s.title), k = norm(s.kana);
@@ -432,17 +479,48 @@ function cardEl(it, idx) {
       for (const u of s.units || []) { const m = unitMatch(u); if (m > best) { best = m; unit = u; } }
       if (best) { (best === 2 ? byUnit : byUnitPart).push(s); hitNote.set(s, `ユニット：${unit}`); continue; }
       // 歌唱者名・よみで探す（「春日 未来」のような空白の有無は区別しない）。
-      // フルネーム（またはよみ）と一致した人の曲を先に、名前・よみの一部（2文字以上。「千早」「ちはや」「如月」など）で当たった人の曲をその後に出す。
+      // フルネーム（またはよみ）と一致した人の曲を先に、名前・よみの一部（「千早」「ちはや」「如月」「翼」など）で当たった人の曲をその後に出す。
       // 旧キャストで登録された曲（「姫野かのん（初代）」）も、今の名前で探して出す
       let hit = 0;
       for (const raw of s.singers || []) {
         const name = dropShodai(raw), a2 = norm(name), k2 = norm(idolKana(name));
         if (a2 === q || k2 === q) { hit = 2; break; }
-        if (q.length >= 2 && (a2.includes(q) || (k2 && k2.includes(q)))) hit = 1;
+        if (partOk && (a2.includes(q) || (k2 && k2.includes(q)))) hit = 1;
       }
-      if (hit) { (hit === 2 ? bySinger : bySingerPart).push(s); hitNote.set(s, singerNote(s)); }
+      if (hit) { (hit === 2 ? bySinger : bySingerPart).push(s); hitNote.set(s, singerNote(s, poolBrand(s))); }
     }
-    results = starts.concat(contains).slice(0, 30).concat(byUnit, byUnitPart, bySinger, bySingerPart);
+    // アイドル名で見つかった曲は、歌う人数が少ない順（その人が中心の曲を上に）：
+    // ソロ曲 → 少人数のユニット曲 → 大人数の曲 → 全体曲 → ブランドを越えた曲（ユーザー判断）。同じ人数ならデータの順
+    const crowd = (s) => {
+      const u = s.units || [];
+      if (u.includes("越境曲")) return 2000;
+      if (u.includes("全体曲")) return 1000;
+      return new Set((s.singers || []).map(dropShodai)).size;
+    };
+    const fewFirst = (list) => list.sort((x, y) => crowd(x) - crowd(y)); // sort は安定ソート
+    results = starts.concat(contains).slice(0, 30).concat(byUnit, byUnitPart, fewFirst(bySinger), fewFirst(bySingerPart));
+    // 略称（管理者が付けた一覧）：完全一致の曲を先に、略称の頭が一致する曲をその後に
+    const found = new Set(results);
+    const byAlias = [], byAliasPart = [];
+    for (const s of songs) {
+      if (found.has(s)) continue;
+      const hit = aliasesOf(poolBrand(s), s).find(([, a]) => a === q) || (partOk && aliasesOf(poolBrand(s), s).find(([, a]) => a.startsWith(q)));
+      if (hit) { (hit[1] === q ? byAlias : byAliasPart).push(s); hitNote.set(s, `略称：${hit[0]}`); }
+    }
+    results = results.concat(byAlias, byAliasPart);
+    // 読みが近い曲（略称の一覧に無い略称のため）：3文字以上で、1文字目が同じで、入力した文字が読み（または曲名）に順番どおり入っている曲。
+    // 例：「はぴらき」→ ハッピー☆ラッキー☆ジェットマシーン。候補が増えすぎないよう一番下に LOOSE_MAX 曲まで
+    const lq = loose(songIn.value);
+    if (lq.length >= 3) {
+      for (const s of byAlias.concat(byAliasPart)) found.add(s);
+      let n = 0;
+      for (const s of songs) {
+        if (n >= LOOSE_MAX) break;
+        if (found.has(s)) continue;
+        const near = [loose(s.kana), loose(s.title)].some((t) => t && t[0] === lq[0] && inOrder(lq, t));
+        if (near) { results.push(s); hitNote.set(s, "読みが近い"); n++; }
+      }
+    }
     active = results.length ? 0 : -1;
     draw();
   };
@@ -533,11 +611,11 @@ function idolKana(name) {
   }
   return kanaByName.get(name) || "";
 }
-function singerNote(s) {
+function singerNote(s, b = state.from) {
   // 全体曲は「歌：SideM全体」のようにブランド名＋全体（ユーザー判断）。複数ユニットは「歌：Beit、Jupiter、THE 虎牙道」
   const units = (s.units || []).filter((u) => !NOT_UNIT.has(u));
   // グループごとの全体曲（876プロの vα-liv・ディアリースターズ）は「歌：vα-liv全体」
-  if ((s.units || []).includes("全体曲")) return `歌：${units.length ? units.join("、") : brand(state.from).name}全体`;
+  if ((s.units || []).includes("全体曲")) return `歌：${units.length ? units.join("、") : brand(b).name}全体`;
   // 「姫野かのん（初代）」のような旧キャストでの登録は今の名前にそろえる（「（初代）」は出さない）
   const names = [...new Set((s.singers || []).map(dropShodai))];
   return `歌：${(units.length ? units : names).join("、")}`;
@@ -1015,6 +1093,8 @@ function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
           h("div", { class: "x-jacket", style: jk.src ? { backgroundImage: `url("${jk.src}")`,
             ...(jk.pos === FIT_WHOLE ? { backgroundSize: "contain", backgroundPosition: "center" } : { backgroundPosition: jk.pos }) } : {} }, jk.src ? "" : "NO IMAGE"),
           h("div", { class: "x-main" },
+            // 全ブランドのシートでは、曲ごとにブランドを出す
+            isAll() && songBrand(it) !== ALL_BRAND.id ? h("div", { class: "x-brand", style: { background: brand(songBrand(it)).color, color: brand(songBrand(it)).ink } }, brand(songBrand(it)).name) : null,
             h("div", { class: "x-title" }, it.title.trim() || "（曲名未入力）"),
             h("div", { class: "x-pitch" }, it.pitch.trim()),
             it.members.length ? h("div", { class: "x-mem-label" }, "歌って欲しいアイドル") : null,
@@ -1153,7 +1233,8 @@ const fileName = (k = 1, n = 1) => `imas-presen-${state.from}${n > 1 ? `-${k}` :
 let lastShareUrl = "";
 const shareText = () => (lastShareUrl ? `${HASHTAG}\n${lastShareUrl}` : HASHTAG);
 
-// 共有URLを作って出力画面に出す（画像を作るたびに今の内容で作り直す）
+// 共有URLを作って出力画面に出す（画像を作るたびに今の内容で作り直す）。
+// シート（プレゼン内容も含む）をサーバーに保存して短いURL（view?s=ID）にする。保存できなければ長いURL（view#コード）
 async function prepareShareUrl() {
   lastShareUrl = "";
   try {
@@ -1175,7 +1256,7 @@ async function prepareShareUrl() {
         return { kind: "custom", name: m.name, brand: b, color: m.color || "" };
       },
     });
-    lastShareUrl = shareUrl(packed);
+    lastShareUrl = (await createShortUrl(encodeSheet(packed))) || shareUrl(packed);
   } catch (e) { console.error(e); }
   $(".ex-share-url").hidden = !lastShareUrl;
   $("#ex-url").value = lastShareUrl;
@@ -1187,7 +1268,7 @@ function renderExportImages() {
   const many = lastExport.length > 1;
   $("#ex-imgs").replaceChildren(...lastExport.map((e, k) => h("figure", { class: "ex-fig" },
     many ? h("figcaption", {}, `${k + 1} / ${lastExport.length} 枚目`) : null,
-    h("img", { src: e.url, alt: `出力したプレゼンシート${many ? `（${k + 1}枚目）` : ""}` }),
+    h("img", { src: e.url, alt: `出力した布教シート${many ? `（${k + 1}枚目）` : ""}` }),
     many ? h("div", { class: "ex-fig-actions" },
       h("button", { type: "button", class: "btn small", onclick: () => download(k) }, "この画像を保存"),
       h("button", { type: "button", class: "btn small", onclick: () => copyImage(k) }, "この画像をコピー")) : null,
@@ -1302,7 +1383,8 @@ function wire() {
 
 async function init() {
   // 前回のブランド（初めての人は先頭の 765AS）の曲・アイドルを、ブランド一覧などと同時に取りに行く
-  prefetchBrand(loadState()?.from || "as");
+  const saved = loadState()?.from || "as";
+  if (saved !== ALL_BRAND.id) prefetchBrand(saved);
   [DB.brands, DB.themes, DB.jackets, DB.meta, DB.events, DB.units, DB.jacketAlts] = await Promise.all([
     getJSON("data/brands.json"),
     getJSON("data/themes.json").catch(() => []),
@@ -1312,9 +1394,11 @@ async function init() {
     getJSON("data/units.json").catch(() => ({})),
     getJSON("data/jacket_alts.json").catch(() => ({})),
   ]);
+  // 曲の略称（data/song_tags.json の aliases。履修ガチャの管理画面 gacha?edit=1 で付ける）。無くても検索はできるので待たない
+  loadAliases();
   state = loadState() || defaultState();
   const pk = pickableBrands();
-  if (!pk.some((b) => b.id === state.from)) state.from = pk[0].id;
+  if (!isAll() && !pk.some((b) => b.id === state.from)) state.from = pk[0].id;
   if (DB.meta.updated_at) $("#data-date").textContent = ` / データ更新 ${DB.meta.updated_at}`;
   wire();
   renderHead();
@@ -1336,7 +1420,7 @@ async function addFromGacha() {
   await withLoading(() => ensureBrand(b));
   const s = (DB.songs[b] || []).find((x) => String(x.id) === id);
   if (!s) { toast("ガチャの曲が見つかりませんでした"); return true; }
-  if (b !== state.from) {
+  if (b !== state.from && !isAll()) {
     await changeBrands(b);
     if (state.from !== b) { toast("ブランドを切り替えなかったので、曲は追加していません", 4000); return true; }
   }
