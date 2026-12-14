@@ -189,6 +189,10 @@ a { color: inherit; }
 .event-chip::before { content: "★ "; }
 
 .card-body { display: grid; grid-template-columns: 180px 1fr; gap: 18px; padding: 18px; }
+/* ジャケットとその下の「歌唱者：…」（布教シート・共有ページ・履修ガチャ） */
+.jk-col { display: flex; flex-direction: column; gap: 8px; align-self: start; min-width: 0; }
+.jk-singer { font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.5; word-break: break-word; }
+.jk-singer[hidden] { display: none; }
 .jacket {
   width: 180px; aspect-ratio: 1; border-radius: 12px; border: none; padding: 0;
   background: #f3efe8 center / cover no-repeat;
@@ -542,7 +546,9 @@ html.booting .topbar, html.booting .wrap { visibility: hidden; opacity: 0; }
   .card-body { grid-template-columns: 1fr; gap: 14px; }
   .card-main { display: contents; }
   .song-field { order: 1; }
-  .jacket { order: 2; width: 100%; max-width: 240px; margin: 0 auto; }
+  .card-body > .sheet-jk { order: 2; width: 100%; max-width: 240px; margin: 0 auto; }
+  .jacket { width: 100%; }
+  .sheet-jk .jk-singer { text-align: center; }
   .pitch-box { order: 3; }
   .members { order: 4; }
   .song-input { font-size: 19px; }
@@ -610,6 +616,8 @@ html.booting .topbar, html.booting .wrap { visibility: hidden; opacity: 0; }
 .x-theme { display: flex; align-items: center; gap: 14px; padding: 16px 28px; font-size: 30px; font-weight: 800; }
 .x-no { font-size: 18px; font-weight: 800; padding: 3px 14px 4px; border-radius: 999px; }
 .x-body { display: flex; gap: 30px; padding: 28px; }
+.x-jk-col { flex: none; width: 300px; display: flex; flex-direction: column; gap: 12px; }
+.x-singer { font-size: 20px; font-weight: 800; color: #8a8593; line-height: 1.45; word-break: break-word; }
 .x-jacket {
   width: 300px; height: 300px; flex: none; border-radius: 16px;
   background-color: #f3efe8; background-position: center; background-size: cover; background-repeat: no-repeat;
@@ -665,7 +673,8 @@ html.booting .topbar, html.booting .wrap { visibility: hidden; opacity: 0; }
 .v-tag { padding: 4px 12px; }
 /* カードの中の並び（PC）：ジャケットを左に、右に曲名 → プレゼン内容 → リンク・アイドル */
 .v-card .v-body { grid-template-columns: 180px 1fr; grid-template-areas: "jk head" "jk pitch" "jk rest"; grid-template-rows: auto auto 1fr; row-gap: 10px; }
-.v-body .v-jacket-wrap { grid-area: jk; }
+.v-body .v-jk-col { grid-area: jk; }
+.v-jk-col .v-jacket-wrap { width: 100%; }
 .v-head-block { grid-area: head; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .v-body .v-pitch { grid-area: pitch; }
 .v-rest { grid-area: rest; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -684,7 +693,7 @@ html.booting .topbar, html.booting .wrap { visibility: hidden; opacity: 0; }
   .v-theme { font-size: 16px; }
   /* スマホ：ジャケットを横幅いっぱい（最大320px）に大きく出し、その下に曲名・プレゼン内容・リンクを並べる（ユーザー判断） */
   .v-card .v-body { grid-template-columns: 1fr; grid-template-areas: "jk" "head" "pitch" "rest"; grid-template-rows: auto; gap: 12px; padding: 14px; }
-  .v-body .v-jacket-wrap { width: 100%; max-width: 320px; margin: 0 auto; }
+  .v-body .v-jk-col { width: 100%; max-width: 320px; margin: 0 auto; }
   .v-title-row { border-bottom: none; padding-bottom: 0; }
   .v-title { font-size: 18px; }
 }

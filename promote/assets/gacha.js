@@ -13,9 +13,9 @@
 // 試聴の再生・ジャケット・サブスクのリンクなどの部品は common.js（共有ページと共通）
 
 import {
-  $, h, getJSON, toast, own, ownList, trackIdOf, jacketOf, singerNote, jacketEl, NOT_UNIT, dropShodai,
+  $, h, getJSON, toast, own, ownList, trackIdOf, jacketOf, singerNote, SINGER_MAX, jacketEl, NOT_UNIT, dropShodai,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
-} from "./common.js?v=20261214d";
+} from "./common.js?v=20261214f";
 
 const STORE_KEY = "imas-gacha-v1";
 const DRAFT_KEY = "imas-gacha-tags-draft-v1";
@@ -79,6 +79,8 @@ function cleanEntry(e, b) {
   // ほかのブランド限定のタグ（シンデレラの曲に「Luna」など）は付けない
   if (Array.isArray(e.attrs)) { const ok = attrsFor(b); out.attrs = [...new Set(e.attrs.filter((a) => ok.includes(a)))].slice(0, MAX_ATTRS); }
   // 略称（布教シートの曲の検索で使う。「ハピラキ」など。表記ゆれは検索側で吸収するので1通りでよい）
+  // 歌唱者の表示（ジャケットの下の「歌：…」。「ALSTROMERIA」など。空なら曲のデータから自動）
+  if (typeof e.singer === "string" && e.singer.trim()) out.singer = e.singer.trim().slice(0, SINGER_MAX);
   if (Array.isArray(e.aliases)) out.aliases = [...new Set(e.aliases.filter((a) => typeof a === "string" && a.trim()).map((a) => a.trim().slice(0, 30)))].slice(0, MAX_ALIASES);
   return out;
 }
@@ -97,6 +99,8 @@ function metaOf(b, s) {
   const attrs = (o.attrs ?? []).filter((a) => a !== CROSSOVER_TAG);
   return { form, units: o.units ?? realUnits(s), attrs };
 }
+// 「歌：…」（管理者が決めた表示があればそれ。編集画面では下書きが優先）
+const singerText = (b, s) => singerNote(s, brand(b).name, cleanEntry(overrideOf(b, s), b).singer || "");
 // 手で付けたタグ（編集画面で使う）
 const ownAttrs = (b, s) => metaOf(b, s).attrs;
 
@@ -181,7 +185,7 @@ function drawStudied() {
       jacketEl(jacketOf(DB.jackets, s.id, b.id), "auto", "g-studied-jk"),
       h("div", { class: "g-studied-main" },
         h("strong", {}, s.title),
-        h("span", { class: "muted small" }, [singerNote(s, b.name), `履修 ${fmtDate(t)}`].filter(Boolean).join(" ／ ")),
+        h("span", { class: "muted small" }, [singerText(b.id, s), `履修 ${fmtDate(t)}`].filter(Boolean).join(" ／ ")),
         h("div", { class: "g-studied-links" },
           linkEls(musicLinks(s.title), ["apple", "spotify"]),
           h("a", { class: "v-link", href: `sheet#add=${encodeURIComponent(k)}` }, "✎ 感想を書く"))),
@@ -406,7 +410,7 @@ function compactCard({ brand: b, song: s, track }) {
       h("div", { class: "v-jacket-wrap g-compact-jacket" }, jacketEl(jacketOf(DB.jackets, s.id, b), "auto", "g-reveal"), btn),
       h("div", { class: "g-compact-main" },
         h("h3", { class: "v-title" }, s.title),
-        h("div", { class: "v-singers" }, singerNote(s, brand(b).name)),
+        h("div", { class: "v-singers" }, singerText(b, s)),
         metaEl(b, s),
         track?.preview ? h("div", { class: "v-progress", "aria-hidden": "true" }, h("span", { class: "v-progress-bar" }))
           : h("span", { class: "v-nopreview" }, hasPreview(b, s) ? "試聴を読み込めませんでした" : "この曲はお試し視聴がありません"),
@@ -417,7 +421,7 @@ function compactCard({ brand: b, song: s, track }) {
 // ふだんの1曲の結果
 function resultCard({ brand: b, song: s, track }) {
   const br = brand(b);
-  const note = singerNote(s, br.name);
+  const note = singerText(b, s);
   const key = songKey(b, s);
   const btn = h("button", { type: "button", class: "v-play", "aria-label": `「${s.title}」を試聴する`, onclick: () => togglePlay(key, track.preview) },
     h("span", { class: "v-play-icon", "aria-hidden": "true" }));
@@ -428,13 +432,15 @@ function resultCard({ brand: b, song: s, track }) {
       h("span", { class: "v-theme" }, `${br.short}の曲`),
       EDIT ? null : studyBadge(key)),
     h("div", { class: "card-body" },
-      h("div", { class: "v-jacket-wrap" },
-        jacketEl(jacketOf(DB.jackets, s.id, b), "auto", "g-reveal"),
-        track?.preview ? btn : null),
+      // ジャケットの下に「歌：…」
+      h("div", { class: "jk-col" },
+        h("div", { class: "v-jacket-wrap" },
+          jacketEl(jacketOf(DB.jackets, s.id, b), "auto", "g-reveal"),
+          track?.preview ? btn : null),
+        note ? h("div", { class: "jk-singer" }, note) : null),
       h("div", { class: "card-main" },
         h("div", { class: "v-title-row" },
           h("h2", { class: "v-title" }, s.title),
-          note ? h("div", { class: "v-singers" }, note) : null,
           metaEl(b, s)),
         track?.preview ? h("div", { class: "v-progress", "aria-hidden": "true" }, bar)
           : h("span", { class: "v-nopreview" }, hasPreview(b, s) ? "試聴を読み込めませんでした" : "この曲はお試し視聴がありません"),
@@ -464,6 +470,7 @@ function setDraft(b, s, patch) {
   if (next.units && next.units.join("\n") === realUnits(s).join("\n")) delete next.units;
   if (next.attrs && !next.attrs.length) delete next.attrs;
   if (next.aliases && !next.aliases.length) delete next.aliases;
+  if (!next.singer) delete next.singer;
   draft[songKey(b, s)] = next;
   afterEdit(b, s);
 }
@@ -503,6 +510,12 @@ function editRow(b, s, { compact = false } = {}) {
     "aria-label": `「${s.title}」の略称`,
   });
   aliases.onchange = () => setDraft(b, s, { aliases: aliases.value.split(/[,、]/) });
+  const singer = h("input", {
+    type: "text", value: cleanEntry(overrideOf(b, s), b).singer || "", maxlength: SINGER_MAX,
+    placeholder: `歌唱者の表示（例：ALSTROMERIA。空なら自動：${singerNote(s, brand(b).name).replace(/^歌：/, "") || "なし"}）`,
+    "aria-label": `「${s.title}」の歌唱者の表示`,
+  });
+  singer.onchange = () => setDraft(b, s, { singer: singer.value });
   const attrs = h("div", { class: "chip-row g-edit-attrs" }, attrsFor(b).map((a) => {
     const on = m.attrs.includes(a);
     return h("button", {
@@ -517,8 +530,8 @@ function editRow(b, s, { compact = false } = {}) {
   const edited = own(draft, songKey(b, s));
   return h("div", { class: "g-edit-row" + (edited ? " edited" : "") + (compact ? " compact" : ""), "data-key": songKey(b, s) },
     compact ? h("div", { class: "g-edit-label" }, "方向性を編集" + (edited ? "（下書きあり）" : ""))
-      : h("div", { class: "g-edit-title" }, h("strong", {}, s.title), h("small", {}, singerNote(s, brand(b).name)), metaEl(b, s)),
-    h("div", { class: "g-edit-ctrls" }, form, units, aliases,
+      : h("div", { class: "g-edit-title" }, h("strong", {}, s.title), h("small", {}, singerText(b, s)), metaEl(b, s)),
+    h("div", { class: "g-edit-ctrls" }, form, units, singer, aliases,
       edited ? h("button", {
         type: "button", class: "btn small ghost", title: "下書きを取り消す",
         onclick: () => { delete draft[songKey(b, s)]; afterEdit(b, s); },

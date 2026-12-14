@@ -78,7 +78,15 @@ export const jacketOf = (jackets, songId, brandId) => ownStr(jackets, `${brandId
 // app.js の singerNote と同じ考え方。全体曲はブランド名＋全体、ユニットがあればユニット名
 export const NOT_UNIT = new Set(["越境曲", "全体曲", "スターリットシーズン", "スタマス", "ディアリースターズ"]);
 export const dropShodai = (n) => n.replace(/\s*[（(]初代[)）]\s*/g, "");
-export function singerNote(s, brandName) {
+// custom：管理者がガチャの編集画面（gacha?edit=1）で曲ごとに決めた歌唱者の表示（song_tags.json の singer）。あればそれを出す
+// ジャケットの下には「歌：…」と出す（ユーザー判断：見出しは「歌：」）
+export const SINGER_MAX = 60;
+export const singerOf = (songTags, b, id) => {
+  const v = songTags && (own(songTags, `${b}:${id}`) || own(songTags, String(id)));
+  return typeof v?.singer === "string" ? v.singer.trim().slice(0, SINGER_MAX) : "";
+};
+export function singerNote(s, brandName, custom = "") {
+  if (custom) return `歌：${custom}`;
   if (!s) return "";
   const units = (s.units || []).filter((u) => !NOT_UNIT.has(u));
   // グループごとの全体曲（876プロの vα-liv・ディアリースターズ）は「歌：vα-liv全体」
