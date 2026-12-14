@@ -6,7 +6,7 @@
 
 - シンプルなデザイン：無地の背景の中央に「NOW PRINTING...」と、その下に小さく「ジャケット準備中」。
 - どのブランドの曲にも使うので、ブランドカラーは使わない落ち着いた色にする。
-- 作り直したら app.js の NOW_PRINTING の ?v= を変える（ブラウザに古い画像が残らないように）。
+- 作り直したら python scripts/update_versions.py を実行する（common.js の NOW_PRINTING の ?v= が自動で変わる）。
 - 要 Pillow / Windows の游ゴシック（無ければ BIZ UDゴシック・メイリオ）。
 """
 from __future__ import annotations

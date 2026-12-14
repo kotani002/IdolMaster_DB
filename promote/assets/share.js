@@ -29,7 +29,7 @@ export const ALL_BRAND = { id: "all", name: "全ブランド", short: "全ブラ
 const NO_BRAND = 15;
 
 // 上限（読むときもこの数で切る。細工した URL で大量のデータを作らせないため）
-// 曲は8曲・歌って欲しいアイドル（タグ）は1曲10人まで（エディタの MAX_SONGS・MAX_TAGS と同じ）
+// 曲は8曲・歌って欲しいアイドル（タグ）は1曲10人まで（布教シート app.js もこの数を使う）
 // code：コードの長さの上限。全部を自由入力・最大の長さで埋め、プレゼン内容も200文字ずつ入れたシート（約16,400文字）が入る長さにしている
 // pitch：プレゼン内容の上限（エディタの PITCH_MAX と同じ）
 export const LIMITS = { code: 17000, items: 8, members: 10, name: 30, theme: 40, title: 100, member: 40, id: 24, pitch: 200 };

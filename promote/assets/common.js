@@ -1,8 +1,9 @@
-// 共有ページ（view.js）と履修ガチャ（gacha.js）で使う部品
+// 布教シート（app.js）・共有ページ（view.js）・履修ガチャ（gacha.js）で使う部品
 //   要素の作成・データの読み込み・色・ジャケット表示・「歌：…」・Apple Music の試聴（フェード付き）・サブスクへのリンク
-// ※ このファイルを変えたら、view.js と gacha.js の import の ?v= も上げる
+// （文言・ボタン・フェードの秒数などの設定は config.js。変えたら python scripts/update_versions.py）
+import { FADE_IN_SEC, FADE_OUT_SEC, END_FADE_SEC } from "./config.js?v=e0ecb494";
 
-export const NOW_PRINTING = "assets/now_printing.png?v=3";
+export const NOW_PRINTING = "assets/now_printing.png?v=0169369a";
 const ITUNES_LOOKUP = "https://itunes.apple.com/lookup";
 const PROXY = (u) => `https://wsrv.nl/?url=${encodeURIComponent(u)}&w=600&h=600&fit=inside&output=jpg&q=88`;
 
@@ -15,6 +16,8 @@ export const h = (tag, attrs = {}, ...children) => {
     else if (k === "style" && typeof v === "object") {
       for (const [p, val] of Object.entries(v)) p.startsWith("--") ? el.style.setProperty(p, val) : (el.style[p] = val);
     } else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    // 文字以外の値（hidden: true など）は、属性ではなくプロパティとして入れる
+    else if (k in el && typeof v !== "string") el[k] = v;
     else el.setAttribute(k, v);
   }
   for (const c of children.flat()) if (c != null && c !== false) el.append(c);
@@ -41,8 +44,8 @@ export function toast(msg, ms = 2600) {
   toast._t = setTimeout(() => t.classList.remove("show"), ms);
 }
 
-// ---------------------------------------------------------------- 色（app.js と同じ計算）
-function hexToRgb(hex) {
+// ---------------------------------------------------------------- 色
+export function hexToRgb(hex) {
   let x = (hex || "").replace("#", "");
   if (x.length === 3) x = x.split("").map((c) => c + c).join("");
   const n = parseInt(x, 16);
@@ -55,7 +58,9 @@ function luminance(hex) {
   const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
+// 背景色の上に載せる文字の色（明るい色には濃い文字、暗い色には白）
 export const inkFor = (hex) => (!hexToRgb(hex) ? "#fff" : luminance(hex) > 0.45 ? "#2a2730" : "#ffffff");
+// 白に近いイメージカラー（及川雫 #ffffff・桑山千雪など）は白地に溶けるので、タグに縁取りを付ける
 export const isLight = (hex) => luminance(hex) > 0.75;
 
 // ---------------------------------------------------------------- データを安全に引く
@@ -153,7 +158,8 @@ export async function lookupTracks(ids) {
 }
 
 // ---------------------------------------------------------------- サブスクへのリンク
-// Apple Music は曲のページ（無ければ検索）、ほかは「曲名＋アーティスト名」の検索ページ
+// Apple Music は曲のページ（無ければ検索）、ほかは「曲名＋アーティスト名」の検索ページ。
+// どのページにどれを出すかは config.js の LINKS。サービスを足すときはここに1行足し、style.css に .v-link.名前 の色を足す
 export function musicLinks(title, track) {
   const artist = track?.artist ? track.artist.split(/[,、&]/)[0].replace(/\s*[（(]CV.*$/, "").trim() : "";
   const term = encodeURIComponent(artist ? `${title} ${artist}` : title);
@@ -179,9 +185,7 @@ audio.crossOrigin = "anonymous";
 // ---- 音量のフェード（いきなり大きな音で鳴って驚かせないように）
 // iPhone の Safari は audio.volume を変えられないので、Web Audio の GainNode で音量を動かす。
 // Web Audio が使えないブラウザは audio.volume を少しずつ変える
-const FADE_IN_SEC = 2.0;   // 再生開始：0 からこの秒数で上げる
-const FADE_OUT_SEC = 0.6;  // 停止・曲の切り替え：この秒数で下げてから止める
-const END_FADE_SEC = 3.0;  // 試聴（約30秒）の終わり：最後のこの秒数で下げきる（いきなり切れないように）
+// （フェードの秒数は config.js）
 const MAX_GAIN = 0.85;     // 試聴は音圧が高い曲が多いので、少し控えめにする
 const fader = { ctx: null, gain: null, timer: 0 };
 function setupFader() {
