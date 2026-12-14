@@ -1036,10 +1036,14 @@ const exportItems = () => state.items.filter((it) => it.title || it.pitch || it.
 
 // 1枚の画像。items は exportItems() の一部、start はその最初のカードの通し番号（0始まり）、
 // page / pages は「何枚目／全何枚」（1枚だけのときは出さない）
+// 出力する画像。X のタイムラインで切られにくいよう横長にし、曲のカードを2列に並べる（ユーザー判断）。
+// 3〜4曲は 4:3（2400×1800）、1〜2曲は 2:1（2400×1200）。曲数が奇数のときは、最後のカードを横いっぱいにする。
+// 入りきらない文（曲名・プレゼン内容・歌唱者）と歌って欲しいアイドルは、画像にする直前に fitSheet で「…」に切る
 function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
   const f = brand(state.from);
   const bg = `linear-gradient(160deg, ${tint(f.color, 0.26)} 0%, #fbf8f3 34%, #fbf8f3 66%, ${tint(f.color, 0.18)} 100%)`;
-  return h("div", { class: "x-sheet", style: { backgroundImage: bg } },
+  const rows = Math.ceil(items.length / 2);
+  return h("div", { class: `x-sheet rows-${rows}`, style: { backgroundImage: bg } },
     h("div", { class: "x-head" },
       h("div", { class: "x-name" }, state.name.trim() || DEFAULT_NAME),
       h("div", { class: "x-sub" },
@@ -1050,10 +1054,10 @@ function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
     h("div", { class: "x-items" }, items.map((it, j) => {
       const i = start + j;
       const jk = jackets.get(it.id);
-      return h("div", { class: "x-card" },
+      return h("div", { class: "x-card" + (j === items.length - 1 && items.length % 2 ? " wide" : "") },
         h("div", { class: "x-theme", style: { background: tint(f.color, 0.2), borderBottom: `3px solid ${tint(f.color, 0.45)}` } },
           h("span", { class: "x-no", style: { background: f.color, color: f.ink } }, String(i + 1)),
-          h("span", {}, it.theme.trim() || "オススメ曲")),
+          h("span", { class: "x-theme-text" }, it.theme.trim() || "オススメ曲")),
         h("div", { class: "x-body" },
           h("div", { class: "x-jk-col" },
             h("div", { class: "x-jacket", style: jk.src ? { backgroundImage: `url("${jk.src}")`,
@@ -1084,6 +1088,60 @@ function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
       h("span", {}, h("b", {}, HASHTAG), "　", location.host + location.pathname.replace(/index\.html$/, "")),
       h("span", {}, "楽曲データ：ふじわらはじめ (CC BY-NC 4.0)")),
   );
+}
+
+// ---- 画像の中で入りきらないものを「…」にする（カードの大きさは決まっているので、長い文や人数の多い曲はあふれる）
+// 続きは共有ページで読める。html2canvas は CSS の line-clamp を描けないので、文字を実際に切って「…」を付ける
+const ELLIPSIS = "…";
+// el の文字を、入るところまで切って「…」を付ける（入っていれば何もしない）。
+// fits(el) が「今の文字で入っている」を返す
+function fitText(el, fits) {
+  if (!el || fits(el)) return;
+  const full = el.textContent;
+  let lo = 0, hi = full.length; // lo 文字なら入る
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    el.textContent = full.slice(0, mid).trimEnd() + ELLIPSIS;
+    if (fits(el)) lo = mid; else hi = mid - 1;
+  }
+  el.textContent = full.slice(0, lo).trimEnd() + ELLIPSIS;
+}
+// n 行まで（上下の余白は行に数えない）
+const inLines = (n) => (el) => {
+  const cs = getComputedStyle(el);
+  return el.scrollHeight <= parseFloat(cs.lineHeight) * n + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 1;
+};
+// 1行（折り返さない要素）の幅に入っているか
+const inWidth = (el) => el.scrollWidth <= el.clientWidth + 1;
+// 決まった高さの箱に入っているか
+const inBox = (el) => el.scrollHeight <= el.clientHeight + 1;
+// 歌って欲しいアイドルは2行まで。あふれる分は後ろから外して、最後に「…」を付ける
+function fitTags(box) {
+  const tags = [...box.children];
+  if (!tags.length) return;
+  const gap = parseFloat(getComputedStyle(box).rowGap) || 0;
+  const maxH = tags[0].offsetHeight * 2 + gap;
+  if (box.scrollHeight <= maxH + 1) return;
+  const more = h("span", { class: "x-tag x-tag-more" }, ELLIPSIS);
+  box.append(more);
+  for (let k = tags.length - 1; k > 0 && box.scrollHeight > maxH + 1; k--) tags[k].remove();
+}
+function fitSheet(sheet) {
+  // プロデューサー名・お題は1行
+  const name = sheet.querySelector(".x-name");
+  fitText(name, inWidth);
+  for (const card of sheet.querySelectorAll(".x-card")) {
+    const tags = card.querySelector(".x-tags");
+    if (tags) fitTags(tags); // 先にアイドルを決める（残りの高さがプレゼン内容の場所になる）
+    const theme = card.querySelector(".x-theme-text");
+    fitText(theme, inWidth);
+    const title = card.querySelector(".x-title");
+    fitText(title, inLines(2));
+    const singer = card.querySelector(".x-singer");
+    if (singer) fitText(singer, inLines(2));
+    const pitch = card.querySelector(".x-pitch");
+    if (pitch?.textContent) fitText(pitch, inBox);
+  }
 }
 
 // 上限（ユーザー判断）は共有URLの形式と同じ share.js の LIMITS を使う（1枚の画像の曲数は config.js の SONGS_PER_IMAGE）
@@ -1164,6 +1222,7 @@ async function exportImage() {
       stage.replaceChildren(sheet);
       // レイアウト確定待ち（requestAnimationFrame は裏タブで止まるのでタイマーで待つ）
       await new Promise((r) => setTimeout(r, 60));
+      fitSheet(sheet);
       // iPhone(Safari) は1枚のキャンバスが約1,677万画素を超えると描画できないので、
       // 長いカードで上限を超えるときは解像度を自動で下げる（通常は2倍、最低0.5倍）
       const MAX_PIXELS = 16_000_000, MAX_SIDE = 16_000;
