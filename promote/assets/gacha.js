@@ -15,8 +15,8 @@
 import {
   $, h, getJSON, toast, own, ownList, trackIdOf, jacketOf, singerNote, SINGER_MAX, jacketEl, NOT_UNIT, dropShodai,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
-} from "./common.js?v=0918b5bb";
-import { LINKS } from "./config.js?v=e2c3c228";
+} from "./common.js?v=13568a60";
+import { LINKS } from "./config.js?v=fca5d0a0";
 
 const STORE_KEY = "imas-gacha-v1";
 const DRAFT_KEY = "imas-gacha-tags-draft-v1";

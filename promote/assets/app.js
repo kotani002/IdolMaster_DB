@@ -8,9 +8,9 @@ import { packState, shareUrl, encodeSheet, createShortUrl, ALL_BRAND, LIMITS } f
 // 共有ページ・履修ガチャと同じ部品
 import {
   $, h, getJSON, toast, hexToRgb, inkFor, isLight, NOT_UNIT, dropShodai, NOW_PRINTING, singerNote as singerNoteBase,
-} from "./common.js?v=0918b5bb";
+} from "./common.js?v=13568a60";
 // 文言・1枚の曲数などの設定
-import { HASHTAG, DEFAULT_NAME, SONGS_PER_IMAGE, IMAGE_SCALE, LISTEN_LEAD, LISTEN_BAND } from "./config.js?v=e2c3c228";
+import { HASHTAG, DEFAULT_NAME, SONGS_PER_IMAGE, IMAGE_SCALE, IMAGE_QUALITY, LISTEN_LEAD, LISTEN_BAND } from "./config.js?v=fca5d0a0";
 
 const STORE_KEY = "imas-presen-v2"; // v2: 初期状態を「曲なし」に変更したので、以前の下書きは引き継がない
 // CORS 非対応の画像は出力時だけプロキシ経由で読む（600px に縮小して軽くする）
@@ -1172,7 +1172,7 @@ function confirmExport() {
   $("#dlg-preexport").showModal();
 }
 
-let lastExport = []; // [{ blob, url, name }]
+let lastExport = []; // [{ blob（JPEG）, url, name, canvas（コピー用の PNG を作る元）, png（作った PNG。コピーのときだけ） }]
 
 // 画像作成中の進み具合（0〜1）と、いま何をしているかの文
 function setProgress(frac, text) {
@@ -1233,15 +1233,16 @@ async function exportImage() {
       const w = sheet.offsetWidth, ht = sheet.offsetHeight;
       const scale = Math.max(0.5, Math.min(IMAGE_SCALE, Math.sqrt(MAX_PIXELS / (w * ht)), MAX_SIDE / ht));
       const canvas = await html2canvas(sheet, { scale, backgroundColor: "#fbf8f3", logging: false, useCORS: true });
-      const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+      // 保存・共有・ポストは JPEG（PNG の約3分の1の大きさ。config.js の IMAGE_QUALITY）
+      const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", IMAGE_QUALITY));
       if (!blob) throw new Error("toBlob failed");
-      blobs.push(blob);
+      blobs.push({ blob, canvas });
       setProgress(JK_SHARE + (1 - JK_SHARE) * (k + 1) / chunks.length);
     }
     stage.replaceChildren();
 
     for (const e of lastExport) URL.revokeObjectURL(e.url);
-    lastExport = blobs.map((blob, k) => ({ blob, url: URL.createObjectURL(blob), name: fileName(k + 1, blobs.length) }));
+    lastExport = blobs.map(({ blob, canvas }, k) => ({ blob, canvas, url: URL.createObjectURL(blob), name: fileName(k + 1, blobs.length) }));
     renderExportImages();
     const notes = [];
     if (lastExport.length > 1) notes.push(`${items.length}曲を${lastExport.length}枚に分けました（1枚あたり${SONGS_PER_IMAGE}曲）。` +
@@ -1261,7 +1262,7 @@ async function exportImage() {
   }
 }
 
-const fileName = (k = 1, n = 1) => `imas-presen-${state.from}${n > 1 ? `-${k}` : ""}.png`;
+const fileName = (k = 1, n = 1) => `imas-presen-${state.from}${n > 1 ? `-${k}` : ""}.jpg`;
 // 投稿文はハッシュタグと共有URL（内容は画像で伝え、URL を開くとシートを見て試聴できる）
 let lastShareUrl = "";
 // ポスト・共有の文章。画像だけ見て通り過ぎないよう、URLの真上で「このURLから試聴できる」と書く（ユーザー判断。文言は config.js）
@@ -1313,7 +1314,7 @@ function renderExportImages() {
 const X_MAX_IMAGES = 20;
 function canShareFile() {
   try {
-    return !!navigator.canShare && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] });
+    return !!navigator.canShare && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] });
   } catch { return false; }
 }
 // k を省くと全部保存（複数枚のときは少し間を空けて順に保存する。ブラウザによっては複数ダウンロードの許可を聞かれる）
@@ -1327,7 +1328,11 @@ async function download(k) {
 }
 async function copyImage(k = 0) {
   try {
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": lastExport[k].blob })]);
+    // ブラウザのクリップボードは PNG しか入らないので、コピーのときだけ PNG を作る。
+    // Safari は押した直後に write を呼ばないと断るので、PNG は作り終わるのを待たずに Promise のまま渡す
+    const e = lastExport[k];
+    e.png ??= new Promise((r, j) => e.canvas.toBlob((b) => (b ? r(b) : j(new Error("toBlob failed"))), "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": e.png })]);
     toast(lastExport.length > 1 ? `${k + 1}枚目の画像をコピーしました` : "画像をコピーしました");
     return true;
   } catch {
@@ -1399,7 +1404,7 @@ function wire() {
   $("#ex-copy").onclick = () => copyImage(0);
   $("#ex-share").onclick = async () => {
     try {
-      await navigator.share({ files: lastExport.map((e) => new File([e.blob], e.name, { type: "image/png" })), text: shareText() });
+      await navigator.share({ files: lastExport.map((e) => new File([e.blob], e.name, { type: "image/jpeg" })), text: shareText() });
     } catch (e) { if (e?.name !== "AbortError") toast("共有できませんでした"); }
   };
   $("#ex-x").onclick = async () => {
