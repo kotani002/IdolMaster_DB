@@ -8,8 +8,8 @@ import { decodeSheet, codeFromHash, fetchShortCode, ALL_BRAND } from "./share.js
 import {
   $, h, getJSON, toast, inkFor, isLight, own, ownStr, ownList, trackIdOf, jacketOf, singerNote, singerOf, jacketEl,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
-} from "./common.js?v=7847a995";
-import { LINKS } from "./config.js?v=326f1b37";
+} from "./common.js?v=0918b5bb";
+import { LINKS } from "./config.js?v=e2c3c228";
 
 const DEFAULT_NAME = "名無しP";
 

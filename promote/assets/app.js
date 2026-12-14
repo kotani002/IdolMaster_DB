@@ -8,9 +8,9 @@ import { packState, shareUrl, encodeSheet, createShortUrl, ALL_BRAND, LIMITS } f
 // 共有ページ・履修ガチャと同じ部品
 import {
   $, h, getJSON, toast, hexToRgb, inkFor, isLight, NOT_UNIT, dropShodai, NOW_PRINTING, singerNote as singerNoteBase,
-} from "./common.js?v=7847a995";
+} from "./common.js?v=0918b5bb";
 // 文言・1枚の曲数などの設定
-import { HASHTAG, DEFAULT_NAME, SONGS_PER_IMAGE, LISTEN_LEAD, LISTEN_BAND } from "./config.js?v=326f1b37";
+import { HASHTAG, DEFAULT_NAME, SONGS_PER_IMAGE, IMAGE_SCALE, LISTEN_LEAD, LISTEN_BAND } from "./config.js?v=e2c3c228";
 
 const STORE_KEY = "imas-presen-v2"; // v2: 初期状態を「曲なし」に変更したので、以前の下書きは引き継がない
 // CORS 非対応の画像は出力時だけプロキシ経由で読む（600px に縮小して軽くする）
@@ -1037,8 +1037,8 @@ const exportItems = () => state.items.filter((it) => it.title || it.pitch || it.
 // 1枚の画像。items は exportItems() の一部、start はその最初のカードの通し番号（0始まり）、
 // page / pages は「何枚目／全何枚」（1枚だけのときは出さない）
 // 出力する画像。X のタイムラインで切られない比率にする（ユーザー判断）。
-// ・4曲：横長 4:3（2400×1800）。曲のカードを2列×2段に並べる
-// ・1〜3曲：縦長 3:4（2160×2880）。以前と同じく曲のカードを縦に並べる（style.css の .x-sheet.port）
+// ・4曲：横長 4:3（1500×1125）。曲のカードを2列×2段に並べる
+// ・1〜3曲：縦長 3:4（1350×1800）。以前と同じく曲のカードを縦に並べる（style.css の .x-sheet.port）
 // 入りきらない文（曲名・プレゼン内容・歌唱者）と歌って欲しいアイドルは、画像にする直前に fitSheet で「…」に切る
 function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
   const f = brand(state.from);
@@ -1228,10 +1228,10 @@ async function exportImage() {
       await new Promise((r) => setTimeout(r, 60));
       fitSheet(sheet);
       // iPhone(Safari) は1枚のキャンバスが約1,677万画素を超えると描画できないので、
-      // 長いカードで上限を超えるときは解像度を自動で下げる（通常は2倍、最低0.5倍）
+      // 長いカードで上限を超えるときは解像度を自動で下げる（通常は config.js の IMAGE_SCALE 倍、最低0.5倍）
       const MAX_PIXELS = 16_000_000, MAX_SIDE = 16_000;
       const w = sheet.offsetWidth, ht = sheet.offsetHeight;
-      const scale = Math.max(0.5, Math.min(2, Math.sqrt(MAX_PIXELS / (w * ht)), MAX_SIDE / ht));
+      const scale = Math.max(0.5, Math.min(IMAGE_SCALE, Math.sqrt(MAX_PIXELS / (w * ht)), MAX_SIDE / ht));
       const canvas = await html2canvas(sheet, { scale, backgroundColor: "#fbf8f3", logging: false, useCORS: true });
       const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
       if (!blob) throw new Error("toBlob failed");

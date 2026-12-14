@@ -599,7 +599,7 @@ html.booting .topbar, html.booting .wrap { visibility: hidden; opacity: 0; }
    html2canvas が苦手な color-mix / object-fit / backdrop-filter は使わない
    ================================================================= */
 #export-stage { position: fixed; left: -12000px; top: 0; pointer-events: none; }
-/* 4曲は横長（1200×900 → 2倍で 2400×1800 の 4:3）。曲のカードは2列（app.js の buildSheet）。
+/* 4曲は横長（1200×900。画像は config.js の IMAGE_SCALE 倍 → 1500×1125 の 4:3）。曲のカードは2列（app.js の buildSheet）。
    1〜3曲は縦長（.port、下のほう） */
 .x-sheet {
   width: 1200px; height: 900px; padding: 34px 40px 22px;
@@ -647,7 +647,7 @@ html.booting .topbar, html.booting .wrap { visibility: hidden; opacity: 0; }
 .x-foot { position: relative; flex: none; margin-top: 10px; display: flex; justify-content: space-between; gap: 20px; font-size: 13px; color: #8a8593; }
 .x-foot b { color: #2a2730; }
 
-/* 1〜3曲：縦長 3:4（1080×1440 → 2倍で 2160×2880）。以前の画像と同じく、曲のカードを縦に並べる。
+/* 1〜3曲：縦長 3:4（1080×1440。画像は IMAGE_SCALE 倍 → 1350×1800）。以前の画像と同じく、曲のカードを縦に並べる。
    1〜2曲は以前と同じ大きさ、3曲はカードが入るように少し小さく */
 .x-sheet.port { width: 1080px; height: 1440px; padding: 56px 56px 40px; }
 .port .x-head { display: block; margin-bottom: 30px; padding-right: 140px; }
