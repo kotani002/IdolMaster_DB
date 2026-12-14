@@ -154,6 +154,8 @@ export function musicLinks(title, track) {
       href: track?.url || `https://music.apple.com/jp/search?term=${encodeURIComponent(title)}` },
     { cls: "spotify", label: "Spotifyで探す", href: `https://open.spotify.com/search/${term}` },
     { cls: "ytmusic", label: "YouTube Musicで探す", href: `https://music.youtube.com/search?q=${term}` },
+    // サブスクを使っていない人向け（共有ページ）。公式のMV・ライブ映像・音源も YouTube の検索で見つかる
+    { cls: "youtube", label: "YouTubeで探す", href: `https://www.youtube.com/results?search_query=${term}` },
     { cls: "amazon", label: "Amazon Musicで探す", href: `https://music.amazon.co.jp/search/${term}` },
   ];
 }
@@ -170,7 +172,8 @@ audio.crossOrigin = "anonymous";
 // iPhone の Safari は audio.volume を変えられないので、Web Audio の GainNode で音量を動かす。
 // Web Audio が使えないブラウザは audio.volume を少しずつ変える
 const FADE_IN_SEC = 2.0;   // 再生開始：0 からこの秒数で上げる
-const FADE_OUT_SEC = 0.35; // 停止・曲の切り替え：この秒数で下げてから止める
+const FADE_OUT_SEC = 0.6;  // 停止・曲の切り替え：この秒数で下げてから止める
+const END_FADE_SEC = 3.0;  // 試聴（約30秒）の終わり：最後のこの秒数で下げきる（いきなり切れないように）
 const MAX_GAIN = 0.85;     // 試聴は音圧が高い曲が多いので、少し控えめにする
 const fader = { ctx: null, gain: null, timer: 0 };
 function setupFader() {
@@ -215,6 +218,15 @@ function muteNow() {
   } else audio.volume = 0;
 }
 
+// 試聴の終わりが近づいたらフェードアウトする（曲ごとに1回）
+let endFading = false;
+audio.addEventListener("timeupdate", () => {
+  const left = audio.duration - audio.currentTime;
+  if (endFading || audio.paused || !Number.isFinite(left) || audio.duration < END_FADE_SEC * 3 || left > END_FADE_SEC) return;
+  endFading = true;
+  fadeTo(0, Math.max(0.1, left - 0.1));
+});
+
 let stopping = null;
 // 試聴を始める（別の曲が鳴っていたら短くフェードアウトしてから切り替え、0 からフェードイン）。
 // ボタンを押した処理の中で呼ぶこと（ブラウザは操作の中でしか音を出させないため。最初の await より前に準備する）
@@ -224,6 +236,7 @@ export async function startPreview(url) {
   stopping = null;
   if (!audio.paused) await fadeTo(0, FADE_OUT_SEC);
   muteNow();
+  endFading = false;
   if (audio.src !== url) audio.src = url;
   audio.currentTime = 0;
   await audio.play();

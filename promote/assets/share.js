@@ -22,7 +22,10 @@ export const SHARE_PAGE = "view";
 const KIND = "c"; // 書くときの形式
 const KINDS = ["b", "c"]; // 読める形式（"b" はプレゼン内容なし）
 // ブランドの番号（追加は末尾に。並べ替え・削除はしない）
-export const BRAND_CODES = ["as", "cg", "ml", "sidem", "sc", "gm", "876", "961"];
+// "all" は「全ブランド」のシート（いろいろなブランドの曲を混ぜておすすめする。曲ごとのブランドは各カードに入る）
+export const BRAND_CODES = ["as", "cg", "ml", "sidem", "sc", "gm", "876", "961", "all"];
+// 「全ブランド」の表示用（data/brands.json には無い。シート・画像・共有ページで使う）
+export const ALL_BRAND = { id: "all", name: "全ブランド", short: "全ブランド", color: "#e8467c", ink: "#ffffff" };
 const NO_BRAND = 15;
 
 // 上限（読むときもこの数で切る。細工した URL で大量のデータを作らせないため）

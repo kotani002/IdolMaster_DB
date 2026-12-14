@@ -15,7 +15,7 @@
 import {
   $, h, getJSON, toast, own, ownList, trackIdOf, jacketOf, singerNote, jacketEl, NOT_UNIT, dropShodai,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
-} from "./common.js?v=20261205a";
+} from "./common.js?v=20261214d";
 
 const STORE_KEY = "imas-gacha-v1";
 const DRAFT_KEY = "imas-gacha-tags-draft-v1";
@@ -64,6 +64,7 @@ function autoForm(s) {
   return ""; // ユニット名の無い何人かの曲（デュオなど）は「おまかせ」でだけ出る（編集画面で形式を付けられる）
 }
 const songKey = (b, s) => `${b}:${s.id}`;
+const MAX_ALIASES = 10; // 1曲に付けられる略称の数
 
 // 方向性の1曲分を、決まった形にそろえる（書き出したファイル・下書きの読み込みにも使う）
 // そのブランドの曲に付けられるタグ：どのブランドにも付けられるタグ（attrs）＋そのブランドだけのタグ（brand_attrs）
@@ -77,6 +78,8 @@ function cleanEntry(e, b) {
   if (Array.isArray(e.units)) out.units = [...new Set(e.units.filter((u) => typeof u === "string" && u.trim()).map((u) => u.trim().slice(0, 40)))].slice(0, 5);
   // ほかのブランド限定のタグ（シンデレラの曲に「Luna」など）は付けない
   if (Array.isArray(e.attrs)) { const ok = attrsFor(b); out.attrs = [...new Set(e.attrs.filter((a) => ok.includes(a)))].slice(0, MAX_ATTRS); }
+  // 略称（布教シートの曲の検索で使う。「ハピラキ」など。表記ゆれは検索側で吸収するので1通りでよい）
+  if (Array.isArray(e.aliases)) out.aliases = [...new Set(e.aliases.filter((a) => typeof a === "string" && a.trim()).map((a) => a.trim().slice(0, 30)))].slice(0, MAX_ALIASES);
   return out;
 }
 // 手で付けた方向性（編集画面では下書きが優先。曲IDだけのキーも読む）
@@ -85,16 +88,17 @@ function overrideOf(b, s) {
   if (EDIT && own(draft, k)) return draft[k];
   return own(DB.tags.songs, k) || own(DB.tags.songs, String(s.id)) || null;
 }
-// 越境曲には必ず付くタグ（自動。手で付け外しはできず、1曲最大5つの数にも入れない。ユーザー判断）
+// 以前は越境曲に自動で「越境」タグを付けていたが、形式の「ブランドを越えた曲（越境曲）」と同じ意味で
+// 2か所に出ていたのでやめた（ユーザー判断）。書き出したデータに残っていても読み飛ばす
 const CROSSOVER_TAG = "越境";
 function metaOf(b, s) {
   const o = cleanEntry(overrideOf(b, s), b);
   const form = o.form ?? autoForm(s);
   const attrs = (o.attrs ?? []).filter((a) => a !== CROSSOVER_TAG);
-  return { form, units: o.units ?? realUnits(s), attrs: form === "crossover" ? [CROSSOVER_TAG, ...attrs] : attrs };
+  return { form, units: o.units ?? realUnits(s), attrs };
 }
-// 手で付けたタグだけ（自動の「越境」を除く。編集画面で使う）
-const ownAttrs = (b, s) => metaOf(b, s).attrs.filter((a) => a !== CROSSOVER_TAG);
+// 手で付けたタグ（編集画面で使う）
+const ownAttrs = (b, s) => metaOf(b, s).attrs;
 
 // ---------------------------------------------------------------- 状態（この端末に保存）
 const st = { brand: "", form: "all", unit: "", attr: "", current: null, results: [], drawCount: 1 };
@@ -283,7 +287,7 @@ function drawFilters() {
   }
   // タグ（属性）。いまの形式・ユニットの条件で当てはまる曲があるタグだけ出す（0曲で押せないタグは出さない：ユーザー判断）。
   // 選んでいるタグは、0曲になっても外せるように出しておく
-  const used = [CROSSOVER_TAG, ...attrsFor(b)].map((a) => [a, candidates(b, { attr: a }).length])
+  const used = attrsFor(b).map((a) => [a, candidates(b, { attr: a }).length])
     .filter(([a, n]) => n > 0 || a === st.attr);
   $("#g-attrs-field").hidden = !used.length;
   $("#g-attrs").replaceChildren(
@@ -344,8 +348,8 @@ function metaEl(b, s) {
   return h("div", { class: "g-metas", "data-key": songKey(b, s) },
     kinds.map((t) => h("span", { class: "g-meta" }, t)),
     m.attrs.length || EDIT ? h("span", { class: "g-meta-label" }, "タグ：") : null,
-    m.attrs.map((a) => h("span", { class: "g-meta attr" + (a === CROSSOVER_TAG ? " auto" : "") }, a)),
-    // 編集画面では、手で付けたタグが無ければ「未設定」も出す（越境曲の自動の「越境」だけのときも）
+    m.attrs.map((a) => h("span", { class: "g-meta attr" }, a)),
+    // 編集画面では、タグが無ければ「未設定」も出す
     EDIT && !ownAttrs(b, s).length ? h("span", { class: "g-meta none" }, "未設定") : null);
 }
 // 方向性を変えたら、表示中の同じ曲の表示も描き直す
@@ -437,7 +441,7 @@ function resultCard({ brand: b, song: s, track }) {
         h("div", { class: "g-listen-label" }, "気に入ったら、サブスクで聴いてみよう"),
         // 試聴が無い曲は、サブスクのリンクを開いたら「履修した」として記録する
         h("div", { class: "v-links", onclick: (e) => { if (!track?.preview && e.target.closest("a")) markStudied(key); } },
-          linkEls(musicLinks(s.title, track))),
+          linkEls(musicLinks(s.title, track), ["apple", "spotify", "ytmusic", "amazon"])),
       ),
     ),
     h("div", { class: "g-actions" },
@@ -459,6 +463,7 @@ function setDraft(b, s, patch) {
   if (next.form === autoForm(s)) delete next.form;
   if (next.units && next.units.join("\n") === realUnits(s).join("\n")) delete next.units;
   if (next.attrs && !next.attrs.length) delete next.attrs;
+  if (next.aliases && !next.aliases.length) delete next.aliases;
   draft[songKey(b, s)] = next;
   afterEdit(b, s);
 }
@@ -493,6 +498,11 @@ function editRow(b, s, { compact = false } = {}) {
     "aria-label": `「${s.title}」のユニット名`,
   });
   units.onchange = () => setDraft(b, s, { units: units.value.split(/[,、]/) });
+  const aliases = h("input", {
+    type: "text", value: (cleanEntry(overrideOf(b, s), b).aliases || []).join(", "), placeholder: "略称（, 区切り。布教シートの検索用）",
+    "aria-label": `「${s.title}」の略称`,
+  });
+  aliases.onchange = () => setDraft(b, s, { aliases: aliases.value.split(/[,、]/) });
   const attrs = h("div", { class: "chip-row g-edit-attrs" }, attrsFor(b).map((a) => {
     const on = m.attrs.includes(a);
     return h("button", {
@@ -508,7 +518,7 @@ function editRow(b, s, { compact = false } = {}) {
   return h("div", { class: "g-edit-row" + (edited ? " edited" : "") + (compact ? " compact" : ""), "data-key": songKey(b, s) },
     compact ? h("div", { class: "g-edit-label" }, "方向性を編集" + (edited ? "（下書きあり）" : ""))
       : h("div", { class: "g-edit-title" }, h("strong", {}, s.title), h("small", {}, singerNote(s, brand(b).name)), metaEl(b, s)),
-    h("div", { class: "g-edit-ctrls" }, form, units,
+    h("div", { class: "g-edit-ctrls" }, form, units, aliases,
       edited ? h("button", {
         type: "button", class: "btn small ghost", title: "下書きを取り消す",
         onclick: () => { delete draft[songKey(b, s)]; afterEdit(b, s); },
@@ -640,6 +650,9 @@ async function init() {
   await Promise.all(DB.brands.map((b) => ensureSongs(b.id)));
   DB.brands = DB.brands.filter((b) => playable(b.id).length > 0);
   if (!DB.brands.length) throw new Error("no playable songs");
+  // 共有ページの「〇〇の曲をガチャで聴く」から来たとき（gacha?brand=ml）はそのブランドを選ぶ
+  const fromLink = new URLSearchParams(location.search).get("brand");
+  if (fromLink && brand(fromLink)) { st.brand = fromLink; st.form = "all"; st.attr = ""; saveStore(); }
   if (!brand(st.brand)) st.brand = DB.brands[0].id;
   $("#g-draw").onclick = draw;
   if (EDIT) drawCountChips();

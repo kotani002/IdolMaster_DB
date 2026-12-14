@@ -270,6 +270,9 @@ a { color: inherit; }
   display: flex; flex-direction: column;
 }
 .suggest li small { color: var(--muted); font-size: 11px; }
+/* 全ブランドのシート：候補・画像・共有ページで、曲のブランドを小さく出す */
+.sg-brand, .v-song-brand { display: inline-block; align-self: flex-start; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; margin-right: 6px; vertical-align: 1px; }
+.x-brand { align-self: flex-start; padding: 2px 14px 4px; border-radius: 999px; font-size: 20px; font-weight: 800; margin-bottom: 8px; }
 .suggest li.active, .suggest li:hover { background: color-mix(in srgb, var(--from) 16%, #fff); }
 .suggest .empty { color: var(--muted); cursor: default; font-size: 13px; }
 
@@ -312,6 +315,9 @@ a { color: inherit; }
 }
 .guide-steps strong { font-weight: 800; }
 .guide-steps span { color: var(--muted); font-size: 13px; }
+.guide-more { margin-top: 12px; font-size: 13px; }
+.guide-more summary { cursor: pointer; font-weight: 800; color: var(--muted); }
+.guide-more ul { margin: 8px 0 0; padding-left: 1.3em; display: grid; gap: 4px; line-height: 1.6; color: var(--muted); }
 /* 画像を作る前の確認 */
 .pre-notes { margin: 4px 0 2px; padding-left: 1.2em; line-height: 1.7; font-size: 14px; }
 .pre-notes li + li { margin-top: 6px; }
@@ -652,20 +658,35 @@ html.booting .topbar, html.booting .wrap { visibility: hidden; opacity: 0; }
   display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px;
   font-size: 12px; font-weight: 800; text-decoration: none; border: 1px solid var(--line); background: #fff;
 }
-.v-link:hover { border-color: #cfc8bd; }
 .v-link.apple::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fa2d48; margin-right: 6px; }
 .v-link.spotify::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #1db954; margin-right: 6px; }
 .v-nopreview { font-size: 12px; font-weight: 700; color: var(--muted); margin-right: 4px; }
 .v-pitch { margin: 0; font-size: 15px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
 .v-tag { padding: 4px 12px; }
+/* カードの中の並び（PC）：ジャケットを左に、右に曲名 → プレゼン内容 → リンク・アイドル */
+.v-card .v-body { grid-template-columns: 180px 1fr; grid-template-areas: "jk head" "jk pitch" "jk rest"; grid-template-rows: auto auto 1fr; row-gap: 10px; }
+.v-body .v-jacket-wrap { grid-area: jk; }
+.v-head-block { grid-area: head; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.v-body .v-pitch { grid-area: pitch; }
+.v-rest { grid-area: rest; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.v-link.youtube::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff0000; margin-right: 6px; }
+/* 聴き終えた人の次の行き先 */
+.v-next { padding: 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.v-next[hidden] { display: none; }
+.v-next-title { margin: 0; font-size: 18px; font-weight: 800; }
+.v-next p { margin: 0; }
+.v-next-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
 .v-empty { padding: 24px; text-align: center; line-height: 1.8; }
 .v-empty .btn { text-decoration: none; }
 @media (max-width: 640px) {
   .viewer .brand-title { font-size: 15px; }
   .v-name { font-size: 22px; }
   .v-theme { font-size: 16px; }
-  .v-jacket-wrap { width: 100%; max-width: 240px; margin: 0 auto; }
-  .v-title { font-size: 19px; }
+  /* スマホ：ジャケットを横幅いっぱい（最大320px）に大きく出し、その下に曲名・プレゼン内容・リンクを並べる（ユーザー判断） */
+  .v-card .v-body { grid-template-columns: 1fr; grid-template-areas: "jk" "head" "pitch" "rest"; grid-template-rows: auto; gap: 12px; padding: 14px; }
+  .v-body .v-jacket-wrap { width: 100%; max-width: 320px; margin: 0 auto; }
+  .v-title-row { border-bottom: none; padding-bottom: 0; }
+  .v-title { font-size: 18px; }
 }
 
 /* ---------- 共通：左上のタイトルはトップ（入口）へのリンク ---------- */
@@ -673,6 +694,20 @@ a.brand-mark { text-decoration: none; color: inherit; }
 .brand-title { font-size: 18px; font-weight: 800; white-space: nowrap; }
 .v-link.ytmusic::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff0033; margin-right: 6px; }
 .v-link.amazon::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #25d1da; margin-right: 6px; }
+/* サブスクのボタン：マウスを乗せたら、ボタンをそのサービスの色に、文字を読みやすい色に変える
+   （Spotify・Amazon Music の色は明るいので文字は黒。スマホのタップで色が残らないよう、マウスのある端末だけ） */
+.v-link { transition: background-color .15s, border-color .15s, color .15s; }
+.v-link.apple { --svc: #fa2d48; --svc-ink: #fff; }
+.v-link.spotify { --svc: #1db954; --svc-ink: #121212; }
+.v-link.youtube { --svc: #ff0000; --svc-ink: #fff; }
+.v-link.ytmusic { --svc: #ff0033; --svc-ink: #fff; }
+.v-link.amazon { --svc: #25d1da; --svc-ink: #0b2d33; }
+@media (hover: hover) {
+  .v-link:hover { background: var(--svc); border-color: var(--svc); color: var(--svc-ink); }
+  .v-link:hover::before { background: var(--svc-ink); }
+}
+.v-link:focus-visible { background: var(--svc); border-color: var(--svc); color: var(--svc-ink); outline: 2px solid var(--svc); outline-offset: 2px; }
+.v-link:focus-visible::before { background: var(--svc-ink); }
 
 /* ---------- トップ（入口・index.html） ---------- */
 .hub-lead { margin: 12px 0 20px; }

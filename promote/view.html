@@ -17,9 +17,9 @@
   }
   setTimeout(function () { document.documentElement.classList.remove("booting"); }, 10000);
 </script>
-<title>おすすめ曲シート｜アイマス楽曲プレゼンシート</title>
-<meta name="description" content="アイドルマスターのおすすめ曲シート。プレゼン文を読みながら、曲をお試し視聴できます。">
-<meta property="og:title" content="おすすめ曲シート｜アイマス楽曲プレゼンシート">
+<title>布教シート｜アイマス楽曲プレゼンシート</title>
+<meta name="description" content="アイドルマスターの布教シート。プレゼン文を読みながら、曲をお試し視聴できます。">
+<meta property="og:title" content="布教シート｜アイマス楽曲プレゼンシート">
 <meta property="og:description" content="プロデューサーのおすすめ曲を、プレゼン文と一緒にお試し視聴しよう。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="アイマス楽曲プレゼンシート">
@@ -28,7 +28,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="おすすめ曲シート｜アイマス楽曲プレゼンシート">
+<meta name="twitter:title" content="布教シート｜アイマス楽曲プレゼンシート">
 <meta name="twitter:description" content="プロデューサーのおすすめ曲を、プレゼン文と一緒にお試し視聴しよう。">
 <meta name="twitter:image" content="https://imasfan-presen.pages.dev/assets/ogp.png?v=5">
 <meta name="theme-color" content="#fff8ec">
@@ -39,7 +39,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261203c">
+<link rel="stylesheet" href="assets/style.css?v=20261214h">
 </head>
 <body class="viewer">
 <div class="boot" role="status" aria-live="polite"><div class="boot-spinner"></div><p>読み込み中…</p></div>
@@ -69,6 +69,8 @@
       </div>
     </div>
     <div id="v-items" class="items"></div>
+    <!-- 聴き終えた人の次の行き先（view.js の showNext が中身を作る） -->
+    <div class="card v-next" id="v-next" hidden></div>
   </section>
 
   <footer class="site-foot">
@@ -82,6 +84,6 @@
   </footer>
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="assets/view.js?v=20261214a" type="module"></script>
+<script src="assets/view.js?v=20261214h" type="module"></script>
 </body>
 </html>
