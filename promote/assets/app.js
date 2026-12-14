@@ -266,7 +266,7 @@ function renderHead() {
 
   const s = $("#sel-from");
   s.replaceChildren(...pickableBrands().map((b) => h("option", { value: b.id }, b.name)),
-    h("option", { value: ALL_BRAND.id }, "全ブランド（ブランドを混ぜる）"));
+    h("option", { value: ALL_BRAND.id }, "全ブランド"));
   s.value = state.from;
   s.onchange = () => changeBrands(s.value);
 }
