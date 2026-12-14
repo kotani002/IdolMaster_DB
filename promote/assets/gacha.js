@@ -15,7 +15,8 @@
 import {
   $, h, getJSON, toast, own, ownList, trackIdOf, jacketOf, singerNote, SINGER_MAX, jacketEl, NOT_UNIT, dropShodai,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
-} from "./common.js?v=20261214f";
+} from "./common.js?v=cd5471b9";
+import { LINKS } from "./config.js?v=e0ecb494";
 
 const STORE_KEY = "imas-gacha-v1";
 const DRAFT_KEY = "imas-gacha-tags-draft-v1";
@@ -187,7 +188,7 @@ function drawStudied() {
         h("strong", {}, s.title),
         h("span", { class: "muted small" }, [singerText(b.id, s), `履修 ${fmtDate(t)}`].filter(Boolean).join(" ／ ")),
         h("div", { class: "g-studied-links" },
-          linkEls(musicLinks(s.title), ["apple", "spotify"]),
+          linkEls(musicLinks(s.title), LINKS.gachaSmall),
           h("a", { class: "v-link", href: `sheet#add=${encodeURIComponent(k)}` }, "✎ 感想を書く"))),
       h("button", {
         type: "button", class: "g-studied-del", title: "この曲の記録を消す", "aria-label": `「${s.title}」の履修の記録を消す`,
@@ -414,7 +415,7 @@ function compactCard({ brand: b, song: s, track }) {
         metaEl(b, s),
         track?.preview ? h("div", { class: "v-progress", "aria-hidden": "true" }, h("span", { class: "v-progress-bar" }))
           : h("span", { class: "v-nopreview" }, hasPreview(b, s) ? "試聴を読み込めませんでした" : "この曲はお試し視聴がありません"),
-        h("div", { class: "v-links" }, linkEls(musicLinks(s.title, track), ["apple", "spotify"])))),
+        h("div", { class: "v-links" }, linkEls(musicLinks(s.title, track), LINKS.gachaSmall)))),
     editRow(b, s, { compact: true }));
 }
 
@@ -447,7 +448,7 @@ function resultCard({ brand: b, song: s, track }) {
         h("div", { class: "g-listen-label" }, "気に入ったら、サブスクで聴いてみよう"),
         // 試聴が無い曲は、サブスクのリンクを開いたら「履修した」として記録する
         h("div", { class: "v-links", onclick: (e) => { if (!track?.preview && e.target.closest("a")) markStudied(key); } },
-          linkEls(musicLinks(s.title, track), ["apple", "spotify", "ytmusic", "amazon"])),
+          linkEls(musicLinks(s.title, track), LINKS.gacha)),
       ),
     ),
     h("div", { class: "g-actions" },

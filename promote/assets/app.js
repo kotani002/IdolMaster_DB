@@ -1,12 +1,18 @@
 // アイマス楽曲プレゼンシート
 // データ: data/*.json（scripts/fetch_data.py で ふじわらはじめAPI から生成）
 
-// 共有URL（シートの中身を URL に入れる。share.js を変えたら ?v= を上げる。view.js も同じ）
-import { packState, shareUrl, encodeSheet, createShortUrl, ALL_BRAND } from "./share.js?v=20261214b";
+// ファイルを変えたら、commit の前に python scripts/update_versions.py を実行する（import の ?v= を自動で付け直す）
+
+// 共有URL（シートの中身を URL に入れる）。曲数・人数・文字数の上限（LIMITS）も share.js にある
+import { packState, shareUrl, encodeSheet, createShortUrl, ALL_BRAND, LIMITS } from "./share.js?v=e2a73f8f";
+// 共有ページ・履修ガチャと同じ部品
+import {
+  $, h, getJSON, toast, hexToRgb, inkFor, isLight, NOT_UNIT, dropShodai, NOW_PRINTING, singerNote as singerNoteBase,
+} from "./common.js?v=cd5471b9";
+// 文言・1枚の曲数などの設定
+import { HASHTAG, DEFAULT_NAME, SONGS_PER_IMAGE, LISTEN_LEAD, LISTEN_BAND } from "./config.js?v=e0ecb494";
 
 const STORE_KEY = "imas-presen-v2"; // v2: 初期状態を「曲なし」に変更したので、以前の下書きは引き継がない
-const HASHTAG = "#アイマス楽曲プレゼン";
-const DEFAULT_NAME = "名無しP";
 // CORS 非対応の画像は出力時だけプロキシ経由で読む（600px に縮小して軽くする）
 // 大きな元画像の初回取得は失敗することがあるので、別ホスト名で再挑戦する
 const PROXY_OPTS = "w=600&h=600&fit=inside&output=jpg&q=88";
@@ -15,25 +21,6 @@ const IMG_PROXIES = [
   (u) => `https://images.weserv.nl/?url=${encodeURIComponent(u)}&${PROXY_OPTS}`,
 ];
 
-const $ = (sel, root = document) => root.querySelector(sel);
-const h = (tag, attrs = {}, ...children) => {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
-    if (k === "class") el.className = v;
-    else if (k === "style" && typeof v === "object") {
-      for (const [p, val] of Object.entries(v)) {
-        if (p.startsWith("--")) el.style.setProperty(p, val);
-        else el.style[p] = val;
-      }
-    }
-    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else if (k in el && typeof v !== "string") el[k] = v;
-    else el.setAttribute(k, v);
-  }
-  for (const c of children.flat()) if (c != null && c !== false) el.append(c);
-  return el;
-};
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 // ---------------------------------------------------------------- data
@@ -51,13 +38,8 @@ function altsOf(songId, brandId) {
   return DB.jacketAlts[`${brandId}:${songId}`] || DB.jacketAlts[String(songId)] || [];
 }
 
-async function getJSON(path) {
-  // 保存のしかたは _headers（data は5分間そのまま使い、以降は裏で更新）に任せる。
-  // （以前は no-cache で毎回問い合わせていたが、開くのが遅くなるのでやめた）
-  const r = await fetch(path);
-  if (!r.ok) throw new Error(`${path}: ${r.status}`);
-  return r.json();
-}
+// データの読み込み（getJSON）は、保存のしかたを _headers（data は5分間そのまま使い、以降は裏で更新）に任せる。
+// （以前は no-cache で毎回問い合わせていたが、開くのが遅くなるのでやめた）
 
 // ブランドの曲とアイドルは同時に取りに行く（順番に待たない）。起動時は、保存してあるブランドの分を
 // ブランド一覧などと同時に先に取りに行っておく（init の prefetchBrand）
@@ -162,13 +144,6 @@ try { navigator.storage?.persist?.(); } catch {}
 
 // ---------------------------------------------------------------- utils
 
-function toast(msg, ms = 2600) {
-  const t = $("#toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove("show"), ms);
-}
 
 // カナ・ひらがな・全角半角・大小文字の違いを吸収して検索する
 function norm(s) {
@@ -205,25 +180,6 @@ function inOrder(q, t) {
 // 読みが近い曲は、多くなりすぎないようにこの数まで
 const LOOSE_MAX = 10;
 
-function hexToRgb(hex) {
-  let x = (hex || "").replace("#", "");
-  if (x.length === 3) x = x.split("").map((c) => c + c).join("");
-  const n = parseInt(x, 16);
-  if (Number.isNaN(n) || x.length !== 6) return null;
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function luminance(hex) {
-  const rgb = hexToRgb(hex);
-  if (!rgb) return 0;
-  const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-function inkFor(hex) {
-  if (!hexToRgb(hex)) return "#fff";
-  return luminance(hex) > 0.45 ? "#2a2730" : "#ffffff";
-}
-// 白に近いイメージカラー（及川雫 #ffffff・桑山千雪など）は白地に溶けるので、タグに縁取りを付ける
-const isLight = (hex) => luminance(hex) > 0.75;
 // 白と混ぜた淡色（html2canvas 用に color-mix を使わず計算）
 function tint(hex, ratio) {
   const rgb = hexToRgb(hex) || [200, 200, 200];
@@ -266,7 +222,7 @@ function renderHead() {
 
   const s = $("#sel-from");
   s.replaceChildren(...pickableBrands().map((b) => h("option", { value: b.id }, b.name)),
-    h("option", { value: ALL_BRAND.id }, "全ブランド（ブランドを混ぜる）"));
+    h("option", { value: ALL_BRAND.id }, "全ブランド"));
   s.value = state.from;
   s.onchange = () => changeBrands(s.value);
 }
@@ -604,9 +560,7 @@ function cardEl(it, idx) {
 // 歌唱者名で見つかった曲の候補に出す「歌：…」。ユニットで登録されている曲はユニット名、
 // そうでない曲は歌唱者名を全員並べる（ユーザー判断：人数が多くても省略しない）。
 // 「越境曲」「全体曲」「スタマス」などは検索用の名前でユニットではないので、ユニット名としては出さない
-// （「ディアリースターズ」は「Dearly Stars」の検索用の別表記）
-const NOT_UNIT = new Set(["越境曲", "全体曲", "スターリットシーズン", "スタマス", "ディアリースターズ"]);
-const dropShodai = (n) => n.replace(/\s*[（(]初代[)）]\s*/g, "");
+// （NOT_UNIT・dropShodai は common.js。「ディアリースターズ」は「Dearly Stars」の検索用の別表記）
 // アイドル名 → よみ（全ブランドのアイドル一覧から。越境曲の他ブランドの歌唱者も、よみで探せるように）
 // （アイドル一覧はブランドを開いたときに読み込むので、読み込んだブランドが増えたら作り直す）
 let kanaByName = null, kanaBrands = 0;
@@ -628,20 +582,13 @@ function singerLine(it) {
   const s = (DB.songs[b] || []).find((x) => String(x.id) === String(it.songId));
   return s ? singerNote(s, b) : "";
 }
-function singerNote(s, b = state.from) {
-  // 全体曲は「歌：SideM全体」のようにブランド名＋全体（ユーザー判断）。複数ユニットは「歌：Beit、Jupiter、THE 虎牙道」
-  const units = (s.units || []).filter((u) => !NOT_UNIT.has(u));
-  // グループごとの全体曲（876プロの vα-liv・ディアリースターズ）は「歌：vα-liv全体」
-  if ((s.units || []).includes("全体曲")) return `歌：${units.length ? units.join("、") : brand(b).name}全体`;
-  // 「姫野かのん（初代）」のような旧キャストでの登録は今の名前にそろえる（「（初代）」は出さない）
-  const names = [...new Set((s.singers || []).map(dropShodai))];
-  return `歌：${(units.length ? units : names).join("、")}`;
-}
+// 全体曲は「歌：SideM全体」のようにブランド名＋全体（ユーザー判断）。複数ユニットは「歌：Beit、Jupiter、THE 虎牙道」
+// （作り方は common.js の singerNote と同じ。ここではブランドIDで呼べるようにする）
+const singerNote = (s, b = state.from) => singerNoteBase(s, brand(b).name);
 
 const JK_WAIT = "楽曲を選ぶと自動で更新されます";
 const JK_FAIL = "この曲のジャケット画像はありません";
-// ジャケット未設定の曲に出す画像（scripts/make_now_printing.py で作成）
-const NOW_PRINTING = "assets/now_printing.png?v=3"; // 画像を作り直したら ?v= を変える
+// ジャケット未設定の曲に出す画像は common.js の NOW_PRINTING（scripts/make_now_printing.py で作成）
 
 // ジャケットの表示位置。表と裏が横に並んだジャケットを正方形の中央で切ると背表紙が映るので、
 // 横長（幅が高さの WIDE_RATIO 倍以上）の画像は表紙側を見せる。今のデータで横長なのはランティスの
@@ -1110,7 +1057,10 @@ function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
         h("div", { class: "x-body" },
           h("div", { class: "x-jk-col" },
             h("div", { class: "x-jacket", style: jk.src ? { backgroundImage: `url("${jk.src}")`,
-              ...(jk.pos === FIT_WHOLE ? { backgroundSize: "contain", backgroundPosition: "center" } : { backgroundPosition: jk.pos }) } : {} }, jk.src ? "" : "NO IMAGE"),
+              ...(jk.pos === FIT_WHOLE ? { backgroundSize: "contain", backgroundPosition: "center" } : { backgroundPosition: jk.pos }) } : {} },
+              jk.src ? "" : "NO IMAGE",
+              // 試聴できそうな曲（一覧から選んだ曲）には、共有ページと同じ ▶ を描いて「聴ける」と気付いてもらう
+              it.songId ? h("span", { class: "x-play", style: { background: f.color } }, h("span", { class: "x-play-icon", style: { borderLeftColor: f.ink } })) : null),
             singerLine(it) ? h("div", { class: "x-singer" }, singerLine(it)) : null),
           h("div", { class: "x-main" },
             // 全ブランドのシートでは、曲ごとにブランドを出す
@@ -1128,18 +1078,18 @@ function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
         ),
       );
     })),
+    // 画像だけ見て終わらないよう、共有URLから試聴できることを書く（ポストの文章と同じ言い方）
+    h("div", { class: "x-listen", style: { background: f.color, color: f.ink } }, LISTEN_BAND),
     h("div", { class: "x-foot" },
       h("span", {}, h("b", {}, HASHTAG), "　", location.host + location.pathname.replace(/index\.html$/, "")),
       h("span", {}, "楽曲データ：ふじわらはじめ (CC BY-NC 4.0)")),
   );
 }
 
-// 1枚の画像に入れる曲数。これより多いときは複数枚に分ける
-const SONGS_PER_IMAGE = 4;
-const PITCH_MAX = 200; // プレゼン内容の上限（1曲あたりの文字数）
-// 曲数・歌って欲しいアイドル（タグ）の上限（ユーザー判断）。共有URL（share.js の LIMITS）も同じ数にしている
-const MAX_SONGS = 8;
-const MAX_TAGS = 10;
+// 上限（ユーザー判断）は共有URLの形式と同じ share.js の LIMITS を使う（1枚の画像の曲数は config.js の SONGS_PER_IMAGE）
+const PITCH_MAX = LIMITS.pitch; // プレゼン内容の文字数（1曲あたり）
+const MAX_SONGS = LIMITS.items; // 曲数
+const MAX_TAGS = LIMITS.members; // 歌って欲しいアイドル（タグ）の人数（1曲あたり）
 
 // はじめての人向けの「使い方」。初回だけ自動で出し、見たことを端末に覚える（使えない環境でも動くように try）
 const GUIDE_KEY = "imas-presen-guide-seen";
@@ -1251,7 +1201,8 @@ async function exportImage() {
 const fileName = (k = 1, n = 1) => `imas-presen-${state.from}${n > 1 ? `-${k}` : ""}.png`;
 // 投稿文はハッシュタグと共有URL（内容は画像で伝え、URL を開くとシートを見て試聴できる）
 let lastShareUrl = "";
-const shareText = () => (lastShareUrl ? `${HASHTAG}\n${lastShareUrl}` : HASHTAG);
+// ポスト・共有の文章。画像だけ見て通り過ぎないよう、URLの真上で「このURLから試聴できる」と書く（ユーザー判断。文言は config.js）
+const shareText = () => (lastShareUrl ? `${LISTEN_LEAD}\n${lastShareUrl}\n${HASHTAG}` : HASHTAG);
 
 // 共有URLを作って出力画面に出す（画像を作るたびに今の内容で作り直す）。
 // シート（プレゼン内容も含む）をサーバーに保存して短いURL（view?s=ID）にする。保存できなければ長いURL（view#コード）
