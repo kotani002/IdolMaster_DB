@@ -1110,7 +1110,10 @@ function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
         h("div", { class: "x-body" },
           h("div", { class: "x-jk-col" },
             h("div", { class: "x-jacket", style: jk.src ? { backgroundImage: `url("${jk.src}")`,
-              ...(jk.pos === FIT_WHOLE ? { backgroundSize: "contain", backgroundPosition: "center" } : { backgroundPosition: jk.pos }) } : {} }, jk.src ? "" : "NO IMAGE"),
+              ...(jk.pos === FIT_WHOLE ? { backgroundSize: "contain", backgroundPosition: "center" } : { backgroundPosition: jk.pos }) } : {} },
+              jk.src ? "" : "NO IMAGE",
+              // 試聴できそうな曲（一覧から選んだ曲）には、共有ページと同じ ▶ を描いて「聴ける」と気付いてもらう
+              it.songId ? h("span", { class: "x-play", style: { background: f.color } }, h("span", { class: "x-play-icon", style: { borderLeftColor: f.ink } })) : null),
             singerLine(it) ? h("div", { class: "x-singer" }, singerLine(it)) : null),
           h("div", { class: "x-main" },
             // 全ブランドのシートでは、曲ごとにブランドを出す
@@ -1128,6 +1131,8 @@ function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
         ),
       );
     })),
+    // 画像だけ見て終わらないよう、共有URLから試聴できることを書く（ポストの文章と同じ言い方）
+    h("div", { class: "x-listen", style: { background: f.color, color: f.ink } }, "▶ 紹介した曲は、共有URLからお試し視聴できます"),
     h("div", { class: "x-foot" },
       h("span", {}, h("b", {}, HASHTAG), "　", location.host + location.pathname.replace(/index\.html$/, "")),
       h("span", {}, "楽曲データ：ふじわらはじめ (CC BY-NC 4.0)")),
@@ -1251,7 +1256,9 @@ async function exportImage() {
 const fileName = (k = 1, n = 1) => `imas-presen-${state.from}${n > 1 ? `-${k}` : ""}.png`;
 // 投稿文はハッシュタグと共有URL（内容は画像で伝え、URL を開くとシートを見て試聴できる）
 let lastShareUrl = "";
-const shareText = () => (lastShareUrl ? `${HASHTAG}\n${lastShareUrl}` : HASHTAG);
+// ポスト・共有の文章。画像だけ見て通り過ぎないよう、URLの真上で「このURLから試聴できる」と書く（ユーザー判断）
+const LISTEN_LEAD = "▶ 紹介した曲は、このURLからお試し視聴できます";
+const shareText = () => (lastShareUrl ? `${LISTEN_LEAD}\n${lastShareUrl}\n${HASHTAG}` : HASHTAG);
 
 // 共有URLを作って出力画面に出す（画像を作るたびに今の内容で作り直す）。
 // シート（プレゼン内容も含む）をサーバーに保存して短いURL（view?s=ID）にする。保存できなければ長いURL（view#コード）

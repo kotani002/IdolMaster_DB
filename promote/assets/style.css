@@ -619,6 +619,7 @@ html.booting .topbar, html.booting .wrap { visibility: hidden; opacity: 0; }
 .x-jk-col { flex: none; width: 300px; display: flex; flex-direction: column; gap: 12px; }
 .x-singer { font-size: 20px; font-weight: 800; color: #8a8593; line-height: 1.45; word-break: break-word; }
 .x-jacket {
+  position: relative;
   width: 300px; height: 300px; flex: none; border-radius: 16px;
   background-color: #f3efe8; background-position: center; background-size: cover; background-repeat: no-repeat;
   display: flex; align-items: center; justify-content: center; color: #b9b2a6; font-size: 20px; font-weight: 800;
@@ -629,7 +630,14 @@ html.booting .topbar, html.booting .wrap { visibility: hidden; opacity: 0; }
 .x-mem-label { margin-top: 18px; font-size: 18px; font-weight: 800; color: #8a8593; letter-spacing: .06em; }
 .x-tags { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
 .x-tag { display: inline-block; padding: 5px 16px 7px; border-radius: 999px; font-size: 21px; font-weight: 800; }
-.x-foot { position: relative; margin-top: 30px; display: flex; justify-content: space-between; gap: 20px; font-size: 16px; color: #8a8593; }
+.x-listen { position: relative; margin-top: 30px; padding: 16px 24px 18px; border-radius: 999px; text-align: center; font-size: 26px; font-weight: 800; letter-spacing: .02em; }
+.x-play {
+  position: absolute; right: 14px; bottom: 14px; width: 64px; height: 64px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); /* 画像化（html2canvas）は inset の影をうまく描けないので白い縁は border で */
+}
+.x-play-icon { width: 0; height: 0; margin-left: 6px; border-style: solid; border-width: 13px 0 13px 21px; border-color: transparent; }
+.x-foot { position: relative; margin-top: 22px; display: flex; justify-content: space-between; gap: 20px; font-size: 16px; color: #8a8593; }
 .x-foot b { color: #2a2730; }
 
 /* ---------- 共有ページ（view.html） ---------- */
