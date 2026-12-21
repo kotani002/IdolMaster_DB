@@ -12,6 +12,7 @@
   assets/icon-32.png          タブ用
   assets/icon-192.png         Android のホーム画面など
   assets/apple-touch-icon.png 180px。iPhone は自分で角を丸めるので、背景は四角いまま塗りつぶす
+  assets/card.png             600px。SNS に URL を貼ったときの小さいカード（twitter:card = summary）の画像。端が切れないよう余白を付ける
 - 要 Pillow / numpy
 """
 from __future__ import annotations
@@ -122,6 +123,14 @@ def draw(square_bg: bool = False) -> Image.Image:
     return img
 
 
+def card(size: int = 600, scale: float = 0.86) -> Image.Image:
+    """SNS のカード用。生成りの正方形の中央に、少し小さくしたアイコンを置く"""
+    img = Image.new("RGB", (size, size), CREAM[:3])
+    s = round(size * scale)
+    img.paste(draw(square_bg=True).convert("RGB").resize((s, s), Image.LANCZOS), ((size - s) // 2, (size - s) // 2))
+    return img
+
+
 def main() -> None:
     icon = draw()
     sized = lambda im, s: im.resize((s, s), Image.LANCZOS)
@@ -129,8 +138,9 @@ def main() -> None:
     sized(icon, 32).save(ROOT / "assets" / "icon-32.png", optimize=True)
     sized(icon, 192).save(ROOT / "assets" / "icon-192.png", optimize=True)
     sized(draw(square_bg=True), 180).convert("RGB").save(ROOT / "assets" / "apple-touch-icon.png", optimize=True)
+    card().save(ROOT / "assets" / "card.png", optimize=True)
     sized(icon, 256).save(ROOT / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
-    for p in ["favicon.ico", "assets/icon-32.png", "assets/icon-192.png", "assets/apple-touch-icon.png"]:
+    for p in ["favicon.ico", "assets/icon-32.png", "assets/icon-192.png", "assets/apple-touch-icon.png", "assets/card.png"]:
         print(f"wrote {p} ({(ROOT / p).stat().st_size // 1024} KB)")
 
 
