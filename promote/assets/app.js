@@ -53,7 +53,8 @@ function prefetchBrand(id) {
 async function ensureBrand(id) {
   if (DB.songs[id] && DB.idols[id]) return;
   const [songs, idols] = await prefetchBrand(id);
-  if (!DB.songs[id]) DB.songs[id] = isPickable(brand(id)) ? songs || [] : [];
+  if (!songs && isPickable(brand(id))) { delete brandFetches[id]; return; } // 読めなかったら、次に必要になったとき取り直す
+  if (!DB.songs[id]) DB.songs[id] = isPickable(brand(id)) ? songs : [];
   if (!DB.idols[id]) DB.idols[id] = idols;
 }
 
@@ -87,13 +88,22 @@ async function withLoading(task) {
 const brand = (id) => (id === ALL_BRAND.id ? ALL_BRAND : DB.brands.find((b) => b.id === id) || DB.brands[0]);
 // 「全ブランド」のシートか（曲はどのブランドからでも選べる。カードごとの曲のブランドは it.brand）
 const isAll = () => state.from === ALL_BRAND.id;
-// おすすめするブランドの曲・アイドルを読む（全ブランドなら全部）
-const ensureFrom = () => (isAll() ? Promise.all(pickableBrands().map((b) => ensureBrand(b.id))) : ensureBrand(state.from));
+// おすすめするブランドの曲・アイドルを読む。全ブランドのときは、カードに入っている曲のブランドだけ読み（「歌：…」の表示用）、
+// 残りは曲を探すとき（「新しい曲を追加する」・曲名の入力）に loadPool で読む（初回の読み込み量を減らすため：ユーザー判断）
+const ensureFrom = () => {
+  if (!isAll()) return ensureBrand(state.from);
+  const used = new Set(state.items.filter((it) => it.songId).map((it) => it.brand));
+  return Promise.all(pickableBrands().filter((b) => used.has(b.id)).map((b) => ensureBrand(b.id)));
+};
+// 曲の検索に使うブランド・その曲を全部読んだか・読む
+const poolIds = () => (isAll() ? pickableBrands().map((b) => b.id) : [state.from]);
+const poolReady = () => poolIds().every((b) => DB.songs[b]);
+const loadPool = () => Promise.all(poolIds().map(ensureBrand));
 // 検索に使う曲の一覧と、曲 → その曲のブランド。全ブランドのときは、ブランドの並び順に全部をつなげる
 // （ブランドを越えた曲は複数のブランドの一覧にあるので、同じ曲IDは最初のブランドの1曲だけにする）
 const songBrandMap = new WeakMap();
 function poolSongs() {
-  const ids = isAll() ? pickableBrands().map((b) => b.id) : [state.from];
+  const ids = poolIds();
   const seen = new Set(), out = [];
   for (const b of ids) for (const s of DB.songs[b] || []) {
     if (!songBrandMap.has(s)) songBrandMap.set(s, b);
@@ -113,7 +123,8 @@ function newItem(theme = "") {
   return { id: uid(), theme, songId: null, title: "", url: "", jacket: "", jacketAuto: false, pitch: "", members: [] };
 }
 function defaultState() {
-  return { name: "", from: "ml", items: [] }; // 最初は曲なし（「＋新しい曲を追加する」が一番上に来る）
+  // ブランドを選ぶ前は「全ブランド」（ユーザー判断）
+  return { name: "", from: ALL_BRAND.id, items: [] }; // 最初は曲なし（「＋新しい曲を追加する」が一番上に来る）
 }
 
 let state;
@@ -415,9 +426,28 @@ function cardEl(it, idx) {
     list.hidden = false;
     songIn.setAttribute("aria-expanded", "true");
   };
+  // 候補の代わりに文を出す（読み込み中など）
+  const drawNote = (text) => {
+    results = []; active = -1;
+    list.replaceChildren(h("li", { class: "empty" }, text));
+    list.hidden = false;
+    songIn.setAttribute("aria-expanded", "true");
+  };
+  let waiting = false; // 曲のデータを待っているか（1文字ごとに待ちを増やさない）
+  const searchWhenReady = async () => {
+    drawNote("曲を読み込み中…");
+    if (waiting) return;
+    waiting = true;
+    await loadPool().catch((e) => console.error(e));
+    waiting = false;
+    if (document.activeElement !== songIn || it.songId) return; // もう別の所を触っている・曲を選んだ
+    if (poolReady()) search();
+    else if (songIn.value.trim()) drawNote("曲を読み込めませんでした。通信を確かめて、もう一度入力してください");
+  };
   const search = () => {
     const q = norm(songIn.value);
     if (!q) { results = []; close(); return; }
+    if (!poolReady()) { searchWhenReady(); return; }
     // 全ブランドのシートは全ブランドの曲から（同じ曲が複数のブランドにあるときは先のブランドの1曲だけ）
     const songs = poolSongs();
     const starts = [], contains = [], byUnit = [], byUnitPart = [], bySinger = [], bySingerPart = [];
@@ -492,7 +522,10 @@ function cardEl(it, idx) {
     syncSongField();
     save(); search();
   });
-  songIn.addEventListener("focus", () => { if (songIn.value && !it.songId) search(); });
+  songIn.addEventListener("focus", () => {
+    if (!poolReady()) loadPool().catch(() => {}); // 入力している間に読んでおく
+    if (songIn.value && !it.songId) search();
+  });
   songIn.addEventListener("blur", () => { close(); if (!it.jacket) paintJacket(jacket, it); });
   songIn.addEventListener("keydown", (e) => {
     if (list.hidden || !results.length) return;
@@ -1159,7 +1192,21 @@ function showGuide() { $("#dlg-guide").showModal(); }
 function showGuideFirstTime() {
   let seen = false;
   try { seen = localStorage.getItem(GUIDE_KEY) === "1"; localStorage.setItem(GUIDE_KEY, "1"); } catch {}
-  if (!seen) showGuide();
+  if (seen) return;
+  // 閉じ方（はじめる・×・Esc）によらず、閉じたらブランドを聞く
+  $("#dlg-guide").addEventListener("close", askBrand, { once: true });
+  showGuide();
+}
+// 初回だけ、使い方のあとに好きなブランドを聞いて「○○のおすすめ曲」に入れる。選ばずに閉じたら「全ブランド」のまま。
+// もう曲を入れているシートでは聞かない（ブランドを変えると曲が消えるため）
+function askBrand() {
+  if (state.items.length) return;
+  const dlg = $("#dlg-brand");
+  $("#brand-ask").replaceChildren(...[...pickableBrands(), ALL_BRAND].map((b) => h("button", {
+    type: "button", class: "brand-ask-btn", style: { borderColor: b.color },
+    onclick: async () => { dlg.close(); if (b.id !== state.from) await changeBrands(b.id); },
+  }, b === ALL_BRAND ? "全ブランド・決められない" : b.name)));
+  dlg.showModal();
 }
 
 // 「画像を作る」を押したら、まず何が起きるか（プレゼンシートが画像になる・4曲で1枚が目安・今の曲数なら何枚か）を
@@ -1350,6 +1397,7 @@ function wire() {
     const next = DB.themes.find((t) => !used.has(t)) || "";
     state.items.push(newItem(next));
     renderItems(); save();
+    if (!poolReady()) loadPool().catch(() => {}); // 次に曲名を探すので、裏で読んでおく（全ブランドのとき）
     const cards = document.querySelectorAll(".card");
     cards[cards.length - 1]?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
@@ -1361,6 +1409,7 @@ function wire() {
   $("#btn-guide").onclick = showGuide;
   $("#guide-ok").onclick = () => $("#dlg-guide").close();
   $("#guide-close").onclick = () => $("#dlg-guide").close();
+  $("#brand-close").onclick = $("#brand-skip").onclick = () => $("#dlg-brand").close();
   $("#btn-export").onclick = confirmExport;
   $("#pre-ok").onclick = () => { $("#dlg-preexport").close(); exportImage(); };
   $("#pre-cancel").onclick = () => $("#dlg-preexport").close();
@@ -1421,9 +1470,9 @@ function wire() {
 }
 
 async function init() {
-  // 前回のブランド（初めての人は先頭の 765AS）の曲・アイドルを、ブランド一覧などと同時に取りに行く
-  const saved = loadState()?.from || "as";
-  if (saved !== ALL_BRAND.id) prefetchBrand(saved);
+  // 前回のブランドの曲・アイドルを、ブランド一覧などと同時に取りに行く（初めての人・全ブランドの人は、必要になるまで読まない）
+  const saved = loadState()?.from;
+  if (saved && saved !== ALL_BRAND.id) prefetchBrand(saved);
   [DB.brands, DB.themes, DB.jackets, DB.meta, DB.events, DB.units, DB.jacketAlts] = await Promise.all([
     getJSON("data/brands.json"),
     getJSON("data/themes.json").catch(() => []),
@@ -1480,8 +1529,8 @@ async function addFromGacha() {
   const card = document.querySelector(`.card[data-id="${it.id}"]`);
   card?.scrollIntoView({ behavior: "smooth", block: "center" });
   setTimeout(() => card?.querySelector(".pitch")?.focus({ preventScroll: true }), 400);
-  toast(already ? `「${s.title}」はもうシートに入っています。プレゼン内容に感想を書いてみましょう`
-    : `「${s.title}」を追加しました。プレゼン内容に感想を書いてみましょう`, 4000);
+  // 足したときは知らせない（カードが見えるので不要：ユーザー判断）。もう入っていた曲のときだけ知らせる
+  if (already) toast(`「${s.title}」はもうシートに入っています。プレゼン内容に感想を書いてみましょう`, 4000);
   return true;
 }
 

@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=05d9eb5f">
+<link rel="stylesheet" href="assets/style.css?v=f77373d9">
 </head>
 <body>
 <div class="boot" role="status" aria-live="polite"><div class="boot-spinner"></div><p>読み込み中…</p></div>
@@ -183,6 +183,21 @@
   </div>
 </dialog>
 
+<!-- 初回の使い方を閉じたあとに、好きなブランドを聞く。選ぶと「○○のおすすめ曲」に入る（app.js の askBrand） -->
+<dialog id="dlg-brand" class="dlg">
+  <div class="dlg-inner">
+    <div class="dlg-head">
+      <h2>好きなブランドはどれですか？</h2>
+      <button type="button" class="icon-btn" id="brand-close" aria-label="閉じる">×</button>
+    </div>
+    <p class="brand-ask-note">選んだブランドのプレゼンシートが作成できます。<br>ブランドはあとからでも変更できます。</p>
+    <div id="brand-ask" class="brand-ask" role="group" aria-label="好きなブランド"></div>
+    <div class="dlg-foot">
+      <button type="button" class="btn ghost" id="brand-skip">あとで選ぶ</button>
+    </div>
+  </div>
+</dialog>
+
 <!-- 「画像を作る」を押したときの確認：何が起きるか・何枚になるかを知らせてから作る（app.js の confirmExport） -->
 <dialog id="dlg-preexport" class="dlg">
   <div class="dlg-inner">
@@ -243,6 +258,6 @@
 <div id="export-stage" aria-hidden="true"></div>
 
 <!-- 画像作成の部品（html2canvas）は、ページを開くのが遅くならないよう、ここでは読まずに app.js（loadHtml2canvas）で後から読む -->
-<script src="assets/app.js?v=01806689" type="module"></script>
+<script src="assets/app.js?v=1bb90712" type="module"></script>
 </body>
 </html>
