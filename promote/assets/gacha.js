@@ -4,7 +4,7 @@
 //   引いた曲を試聴すると「履修した曲」としてこの端末に記録する（localStorage。試聴が無い曲は、サブスクのリンクを開いたら記録）。
 //
 // 曲の方向性（1曲ごと）：
-//   形式：whole（全体曲）／ unit（ユニット曲）／ solo（ソロ曲）／ crossover（越境曲）／ other（その他） … 書いていなければ曲のデータから自動で決まる
+//   形式：whole（全体曲）／ unit（ユニット曲）／ solo（ソロ曲）／ crossover（越境曲）／ xenoglossia（XENOGLOSSIA） … 書いていなければ曲のデータから自動で決まる
 //   ユニット名：書いていなければ曲のデータの units（「全体曲」「越境曲」などの検索用の名前は除く）
 //   属性：data/song_tags.json の attrs（かっこいい・かわいい・メロい…）から最大 MAX_ATTRS 個
 // 管理者は gacha?edit=1 の編集画面で付け替え、song_tags.json に書き出して commit する（サーバーは使わない）。
@@ -22,17 +22,17 @@ const STORE_KEY = "imas-gacha-v1";
 const DRAFT_KEY = "imas-gacha-tags-draft-v1";
 const EDIT = new URLSearchParams(location.search).has("edit");
 const MAX_ATTRS = 5;
-const FORMS = { whole: "全体曲", unit: "ユニット曲", solo: "ソロ曲", crossover: "越境曲", other: "その他" };
+const FORMS = { whole: "全体曲", unit: "ユニット曲", solo: "ソロ曲", crossover: "越境曲", xenoglossia: "XENOGLOSSIA" };
 const FORM_CHOICES = [
   { id: "all", label: "おまかせ" },
   { id: "whole", label: "全体歌唱曲" },
   { id: "unit", label: "ユニット曲" },
   { id: "solo", label: "ソロ曲" },
   { id: "crossover", label: "ブランドを越えた曲（越境曲）" },
-  { id: "other", label: "その他" }, // 派生アニメの曲など（XENOGLOSSIA）。自動では付かず、song_tags.json の form で付ける
+  { id: "xenoglossia", label: "XENOGLOSSIA" }, // アニメ「アイドルマスター XENOGLOSSIA」の曲。自動では付かず、song_tags.json の form で付ける
 ];
 // 当てはまる曲があるブランドでだけ出す形式
-const RARE_FORMS = new Set(["other"]);
+const RARE_FORMS = new Set(["xenoglossia"]);
 // いくつかのグループでできているブランドは、「全体歌唱曲」「ソロ曲」をグループ別に分けて出す（ユーザー判断）。
 // 876プロは vα-liv とディアリースターズの2つ：vα-liv全体歌唱曲・vα-livソロ曲・ディアリ全体歌唱曲・ディアリソロ曲。
 // 全体曲は曲のデータの units（「全体曲」＋グループ名）、ソロ曲は歌唱者がそのグループのメンバーかで分ける
@@ -109,7 +109,9 @@ const singerText = (b, s) => singerNote(s, brand(b).name, cleanEntry(overrideOf(
 const ownAttrs = (b, s) => metaOf(b, s).attrs;
 
 // ---------------------------------------------------------------- 状態（この端末に保存）
-const st = { brand: "", form: "all", unit: "", attr: "", current: null, results: [], drawCount: 1 };
+const st = { brand: "", form: "all", unit: "", offAttrs: new Set(), current: null, results: [], drawCount: 1 };
+// offAttrs：選択を外したタグ。このタグが付いた曲は出さない（最初は全部選んだ状態。タグの無い曲はいつも出る：ユーザー判断）
+const NO_ATTRS = new Set();
 const DRAW_COUNTS = [1, 5, 10]; // 管理者用の編集画面で選べる、1回に引く曲数
 function loadStore() {
   try {
@@ -227,12 +229,12 @@ const hasPreview = (b, s) => Boolean(trackIdOf(DB.previews, b, s.id));
 const playable = (b) => ownList(DB.songs, b).filter((s) => hasPreview(b, s)
   || (JACKET_ONLY_BRANDS.has(b) && jacketOf(DB.jackets, s.id, b)));
 const poolNote = (b) => JACKET_ONLY_BRANDS.has(b) ? "お試し視聴できる曲・ジャケットがある曲から" : "お試し視聴できる曲から";
-function matches(b, s, { form = st.form, unit = st.unit, attr = st.attr } = {}) {
+function matches(b, s, { form = st.form, unit = st.unit, offAttrs = st.offAttrs } = {}) {
   const m = metaOf(b, s);
   if (form !== "all" && m.form !== form) return false;
   if (form === "unit" && unit && !m.units.includes(unit)) return false;
   if (GROUPED_FORMS.includes(form) && unit && groupOf(b, s, m)?.unit !== unit) return false;
-  if (attr && !m.attrs.includes(attr)) return false;
+  if (m.attrs.some((a) => offAttrs.has(a))) return false;
   return true;
 }
 function candidates(b, cond = {}) {
@@ -266,16 +268,14 @@ const chip = (label, n, on, onclick) => h("button", {
 
 function drawFilters() {
   const b = st.brand;
-  // 選んでいたタグがこのブランドの曲に無ければ外す（形式の曲数もタグを外した数で出すため、先に外す）
-  if (st.attr && !playable(b).some((s) => metaOf(b, s).attrs.includes(st.attr))) st.attr = "";
   // 形式
-  if (RARE_FORMS.has(st.form) && !candidates(b, { form: st.form, unit: "", attr: "" }).length) { st.form = "all"; st.unit = ""; }
+  if (RARE_FORMS.has(st.form) && !candidates(b, { form: st.form, unit: "", offAttrs: NO_ATTRS }).length) { st.form = "all"; st.unit = ""; }
   // （グループ別に分けるブランドは「全体歌唱曲」「ソロ曲」の代わりにグループ別のボタンを出し、0曲の形式は出さない）
   const groups = formGroups(b);
-  const others = FORM_CHOICES.filter((f) => !["all", ...GROUPED_FORMS].includes(f.id) && candidates(b, { form: f.id, unit: "", attr: "" }).length);
+  const others = FORM_CHOICES.filter((f) => !["all", ...GROUPED_FORMS].includes(f.id) && candidates(b, { form: f.id, unit: "", offAttrs: NO_ATTRS }).length);
   if (groups.length && (GROUPED_FORMS.includes(st.form) ? !groups.some((g) => g.unit === st.unit)
     : st.form !== "all" && !others.some((f) => f.id === st.form))) { st.form = "all"; st.unit = ""; }
-  const formChip = (label, form, unit) => chip(label, candidates(b, { form, unit, attr: st.attr }).length,
+  const formChip = (label, form, unit) => chip(label, candidates(b, { form, unit }).length,
     st.form === form && st.unit === unit, () => { st.form = form; st.unit = unit; saveStore(); drawFilters(); });
   $("#g-forms").replaceChildren(...(groups.length
     ? [formChip("おまかせ", "all", ""),
@@ -287,21 +287,23 @@ function drawFilters() {
   unitField.hidden = st.form !== "unit";
   if (st.form === "unit") {
     const count = new Map();
-    for (const s of candidates(b, { form: "unit", unit: "", attr: st.attr })) for (const u of metaOf(b, s).units) count.set(u, (count.get(u) || 0) + 1);
+    for (const s of candidates(b, { form: "unit", unit: "" })) for (const u of metaOf(b, s).units) count.set(u, (count.get(u) || 0) + 1);
     if (st.unit && !count.has(st.unit)) st.unit = "";
-    const all = candidates(b, { form: "unit", unit: "", attr: st.attr }).length;
+    const all = candidates(b, { form: "unit", unit: "" }).length;
     $("#g-units").replaceChildren(
       chip("すべて", all, !st.unit, () => { st.unit = ""; drawFilters(); }),
       ...[...count].sort((x, y) => y[1] - x[1]).map(([u, n]) => chip(u, n, u === st.unit, () => { st.unit = u; drawFilters(); })));
   }
   // タグ（属性）。いまの形式・ユニットの条件で当てはまる曲があるタグだけ出す（0曲で押せないタグは出さない：ユーザー判断）。
-  // 選んでいるタグは、0曲になっても外せるように出しておく
-  const used = attrsFor(b).map((a) => [a, candidates(b, { attr: a }).length])
-    .filter(([a, n]) => n > 0 || a === st.attr);
+  // 選択を外したタグの曲は候補から除く。曲数は、選択に関係なくそのタグが付いている曲の数
+  const tagged = candidates(b, { offAttrs: NO_ATTRS });
+  const used = attrsFor(b).map((a) => [a, tagged.filter((s) => metaOf(b, s).attrs.includes(a)).length]).filter(([, n]) => n > 0);
+  const allOn = used.every(([a]) => !st.offAttrs.has(a));
   $("#g-attrs-field").hidden = !used.length;
   $("#g-attrs").replaceChildren(
-    chip("指定なし", candidates(b, { attr: "" }).length, !st.attr, () => { st.attr = ""; drawFilters(); }),
-    ...used.map(([a, n]) => chip(a, n, a === st.attr, () => { st.attr = a; drawFilters(); })));
+    // 「すべて」：全部選ぶ。全部選んであるときに押すと全部外す
+    chip("すべて", tagged.length, allOn, () => { for (const [a] of used) st.offAttrs[allOn ? "add" : "delete"](a); drawFilters(); }),
+    ...used.map(([a, n]) => chip(a, n, !st.offAttrs.has(a), () => { if (!st.offAttrs.delete(a)) st.offAttrs.add(a); drawFilters(); })));
   // 件数
   const n = candidates(b).length;
   $("#g-count").textContent = n ? `候補 ${n}曲（${poolNote(b)}）` : "この条件の曲はありません";
@@ -670,7 +672,7 @@ async function init() {
   if (!DB.brands.length) throw new Error("no playable songs");
   // 共有ページの「〇〇の曲をガチャで聴く」から来たとき（gacha?brand=ml）はそのブランドを選ぶ
   const fromLink = new URLSearchParams(location.search).get("brand");
-  if (fromLink && brand(fromLink)) { st.brand = fromLink; st.form = "all"; st.attr = ""; saveStore(); }
+  if (fromLink && brand(fromLink)) { st.brand = fromLink; st.form = "all"; saveStore(); }
   if (!brand(st.brand)) st.brand = DB.brands[0].id;
   $("#g-draw").onclick = draw;
   if (EDIT) drawCountChips();
