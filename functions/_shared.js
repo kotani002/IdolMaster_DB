@@ -3,8 +3,9 @@
 //   shares：id（英数字8文字）・code（シートのコード。assets/share.js の形式）・code_hash（同じシートは同じIDを返すため）・
 //           created_at（作った日時・ミリ秒）・ip_hash（作った人の接続元のハッシュ。作りすぎを止めるためだけに使う）
 // このファイルはルートにならない（onRequest を書いていない）。api/share.js・api/share/[id].js から使う
+// ※ functions/ はリポジトリ直下に置く。公開フォルダ（promote/）の中に置くと Cloudflare Pages に読み込まれず、短いURLが作れない
 
-import { decodeSheet, LIMITS, SHORT_ID_RE } from "../assets/share.js";
+import { decodeSheet, LIMITS, SHORT_ID_RE } from "../promote/assets/share.js";
 
 export { SHORT_ID_RE };
 
