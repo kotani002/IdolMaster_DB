@@ -31,7 +31,7 @@ const FORM_CHOICES = [
   { id: "crossover", label: "ブランドを越えた曲（越境曲）" },
   { id: "xenoglossia", label: "XENOGLOSSIA" }, // アニメ「アイドルマスター XENOGLOSSIA」の曲。自動では付かず、song_tags.json の form で付ける
 ];
-// 当てはまる曲があるブランドでだけ出す形式
+// 当てはまる曲があるブランドでだけ出す形式。この形式の曲は「おまかせ」では出さず、形式を選んだときだけ出す（ユーザー判断）
 const RARE_FORMS = new Set(["xenoglossia"]);
 // いくつかのグループでできているブランドは、「全体歌唱曲」「ソロ曲」をグループ別に分けて出す（ユーザー判断）。
 // 876プロは vα-liv とディアリースターズの2つ：vα-liv全体歌唱曲・vα-livソロ曲・ディアリ全体歌唱曲・ディアリソロ曲。
@@ -231,7 +231,7 @@ const playable = (b) => ownList(DB.songs, b).filter((s) => hasPreview(b, s)
 const poolNote = (b) => JACKET_ONLY_BRANDS.has(b) ? "お試し視聴できる曲・ジャケットがある曲から" : "お試し視聴できる曲から";
 function matches(b, s, { form = st.form, unit = st.unit, offAttrs = st.offAttrs } = {}) {
   const m = metaOf(b, s);
-  if (form !== "all" && m.form !== form) return false;
+  if (form === "all" ? RARE_FORMS.has(m.form) : m.form !== form) return false;
   if (form === "unit" && unit && !m.units.includes(unit)) return false;
   if (GROUPED_FORMS.includes(form) && unit && groupOf(b, s, m)?.unit !== unit) return false;
   if (m.attrs.some((a) => offAttrs.has(a))) return false;
