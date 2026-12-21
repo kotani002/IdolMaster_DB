@@ -247,6 +247,26 @@ def to_hiragana(s: str) -> str:
     return "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in s)
 
 
+# ふじわらはじめでの表記の揺れ・誤りを直すユニット名（ブランド → 誤 → 正）。
+# 誤った名前がよみに使われないように、UNIT_OFFICIAL とは分けている
+UNIT_FIXES: dict[str, dict[str, str]] = {
+    "sc": {
+        "Sonic Hearts(and Signal)": "Sonic Heart (and Signal)",  # ボーダーレス・ノンストレス（他の2曲は正しい表記）
+        "HOMURAｰGIRLS": "HOMURA-GIRLS",  # ホムラインビテーション（「ｰ」が半角カタカナの長音になっている）
+    },
+    "sidem": {  # 曲によって「Ver.」が付いたり付かなかったりするので、付けないほうにそろえる（ユーザー判断）
+        "315 STARS(インテリVer.)": "315 STARS(インテリ)",      # ANYWHERE
+        "315 STARS(フィジカルVer.)": "315 STARS(フィジカル)",  # RED HOT BEAT!!
+        "315 STARS(メンタルVer.)": "315 STARS(メンタル)",      # リトルハピネス
+    },
+    "961": {
+        "ディアマント": "DIAMANT",  # オーバーマスター（1st Call は DIAMANT。ユーザー判断）
+    },
+}
+# 直した名前のよみ（ふじわらはじめに無いもの。元の表記でも検索で出るように）
+UNIT_FIX_KANA = {"DIAMANT": "でぃあまんと", "＊(Asterisk) with なつなな": "あすたりすくうぃずなつなな"}
+
+
 def official_unit_kana() -> dict[str, str]:
     """公式表記のユニット名 → よみ（カタカナ表記をひらがなにしたもの。「（初代）」は外す）"""
     return {o: to_hiragana(SHODAI.sub("", ja)) for m in UNIT_OFFICIAL.values() for ja, o in m.items()}
@@ -839,7 +859,8 @@ def attach_units(only: list[str] | None = None, refresh: bool = True) -> None:
     kana.update(STARLIT)
     kana.update(XENOGLOSSIA)
     kana.update(GROUP_TAG_KANA)
-    names |= {WHOLE_SONG, CROSSOVER, *STARLIT, *XENOGLOSSIA, *GROUP_TAG_KANA}
+    kana.update(UNIT_FIX_KANA)
+    names |= {WHOLE_SONG, CROSSOVER, *STARLIT, *XENOGLOSSIA, *GROUP_TAG_KANA, *UNIT_FIX_KANA}
     write(DATA / "units.json", {k: kana[k] for k in sorted(kana) if k in names})
     for b in only or list(BRANDS):
         f = DATA / "songs" / f"{b}.json"
@@ -868,8 +889,8 @@ def attach_units(only: list[str] | None = None, refresh: bool = True) -> None:
 
 
 def rename_units(brand: str, rows: list[dict]) -> None:
-    """曲のユニット名を公式表記にする（UNIT_OFFICIAL。同じユニットが2回にならないようにまとめる）"""
-    m = UNIT_OFFICIAL.get(brand, {})
+    """曲のユニット名を公式表記にする（UNIT_OFFICIAL・UNIT_FIXES。同じユニットが2回にならないようにまとめる）"""
+    m = {**UNIT_OFFICIAL.get(brand, {}), **UNIT_FIXES.get(brand, {})}
     for s in rows:
         if s.get("units"):
             s["units"] = list(dict.fromkeys(m.get(u, u) for u in s["units"]))
@@ -961,8 +982,31 @@ SONG_FIXES: dict[str, dict[int, dict]] = {
         11081: {"singers": _VALIV, "units": ["全体曲", "vα-liv"]},  # クリスタライン（同上）
     },
     # Jupiter の曲はふじわらはじめでユニット（Jupiter）だけの登録で、歌唱メンバーが空なので3人を入れる
-    "961": {sid: {"singers": ["天ヶ瀬冬馬", "伊集院北斗", "御手洗翔太"], "units": ["Jupiter"]}
-            for sid in (8008, 8009, 8010, 8011, 8012)},
+    "961": {
+        **{sid: {"singers": ["天ヶ瀬冬馬", "伊集院北斗", "御手洗翔太"], "units": ["Jupiter"]}
+           for sid in (8008, 8009, 8010, 8011, 8012)},
+        # オーバーマスター（DIAMANT も入る6人版・vα-liv の YouTube 版は入れず、3人の曲にする：ユーザー判断）
+        3117: {"singers": ["四条貴音", "我那覇響", "星井美希"], "units": ["プロジェクト・フェアリー"]},
+    },
+    "cg": {
+        42: {"singers": ["多田李衣菜"], "units": []},     # Twilight Sky（多田李衣菜のソロ。ユニット名は付けない：ユーザー判断）
+        # 「○○ with △△」の曲は、元のユニット名と並べず、with 付きの名前だけにする（ユーザー判断）
+        438: {"units": ["＊(Asterisk) with なつなな"]},        # Wonder goes on!!
+        437: {"units": ["CANDY ISLAND with 輿水幸子"]},         # Heart Voice
+        435: {"units": ["凸レーション with 城ヶ崎美嘉"]},       # 私色ギフト
+        441: {"units": ["LOVE LAIKA with Rosenburg Engel"]},  # この空の下
+        204: {"units": ["LOVE LAIKA with Rosenburg Engel"]},  # Memories
+        # 版によって歌うユニットが違う曲は、ジャケットの盤のユニット・歌唱者だけにする（ユーザー判断）
+        205: {"units": ["Rosenburg Engel"]},                  # -LEGNE- 仇なす剣 光の旋律
+        211: {"units": ["CINDERELLA PARTY!"]},                # Treasure☆（3つの版が同じ CD に入っている）
+        176: {"singers": ["安部菜々", "小日向美穂", "島村卯月", "双葉杏", "前川みく"], "units": ["C5"]},  # アタシポンコツアンドロイド
+        179: {"singers": ["赤城みりあ", "城ヶ崎美嘉", "城ヶ崎莉嘉", "本田未央", "諸星きらり"],
+              "units": ["トロピカル☆スターズ"]},                # Orange Sapphire
+        199: {"singers": ["相葉夕美", "一ノ瀬志希", "塩見周子", "渋谷凛", "島村卯月", "城ヶ崎美嘉", "高垣楓", "前川みく", "向井拓海"],
+              "units": ["THE IDOLM@STER CINDERELLA GIRLS!"]},  # Absolute NIne
+        201: {"singers": ["島村卯月", "高垣楓", "三船美優", "森久保乃々", "依田芳乃"],
+              "units": ["THE IDOLM@STER CINDERELLA GIRLS for BEST5!"]},  # キミのそばでずっと
+    },
 }
 
 
@@ -976,7 +1020,10 @@ def add_manual_songs(only: list[str] | None = None) -> None:
         rows = [s for s in json.loads(f.read_text(encoding="utf-8")) if s["id"] not in ids] + songs
         for s in rows:
             s.update(SONG_FIXES.get(b, {}).get(s["id"], {}))
-        rows.sort(key=lambda r: (r["kana"] or r["title"]))
+            if not s.get("units"):  # ユニット名を付けない曲（units: []）は、他の曲と同じく項目ごと消す
+                s.pop("units", None)
+        if songs:  # 足した曲をよみの順に入れる（手直しだけのブランドは並びを変えない）
+            rows.sort(key=lambda r: (r["kana"] or r["title"]))
         write(f, rows)
         print(f"[manual] {f.name}: {len(songs)} songs")
 

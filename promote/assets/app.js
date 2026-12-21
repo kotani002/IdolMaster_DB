@@ -1205,7 +1205,7 @@ function askBrand() {
   $("#brand-ask").replaceChildren(...[...pickableBrands(), ALL_BRAND].map((b) => h("button", {
     type: "button", class: "brand-ask-btn", style: { borderColor: b.color },
     onclick: async () => { dlg.close(); if (b.id !== state.from) await changeBrands(b.id); },
-  }, b === ALL_BRAND ? "全ブランド・決められない" : b.name)));
+  }, b === ALL_BRAND ? "全ブランド、決められない" : b.name)));
   dlg.showModal();
 }
 
@@ -1409,7 +1409,7 @@ function wire() {
   $("#btn-guide").onclick = showGuide;
   $("#guide-ok").onclick = () => $("#dlg-guide").close();
   $("#guide-close").onclick = () => $("#dlg-guide").close();
-  $("#brand-close").onclick = $("#brand-skip").onclick = () => $("#dlg-brand").close();
+  $("#brand-close").onclick = () => $("#dlg-brand").close();
   $("#btn-export").onclick = confirmExport;
   $("#pre-ok").onclick = () => { $("#dlg-preexport").close(); exportImage(); };
   $("#pre-cancel").onclick = () => $("#dlg-preexport").close();
