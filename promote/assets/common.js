@@ -81,7 +81,7 @@ export const jacketOf = (jackets, songId, brandId) => ownStr(jackets, `${brandId
 
 // ---------------------------------------------------------------- 「歌：…」
 // app.js の singerNote と同じ考え方。全体曲はブランド名＋全体、ユニットがあればユニット名
-export const NOT_UNIT = new Set(["越境曲", "全体曲", "スターリットシーズン", "スタマス", "ディアリースターズ"]);
+export const NOT_UNIT = new Set(["越境曲", "全体曲", "スターリットシーズン", "スタマス", "ディアリースターズ", "XENOGLOSSIA", "ゼノグラシア"]);
 export const dropShodai = (n) => n.replace(/\s*[（(]初代[)）]\s*/g, "");
 // custom：管理者がガチャの編集画面（gacha?edit=1）で曲ごとに決めた歌唱者の表示（song_tags.json の singer）。あればそれを出す
 // ジャケットの下には「歌：…」と出す（ユーザー判断：見出しは「歌：」）

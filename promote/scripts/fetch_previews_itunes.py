@@ -93,6 +93,13 @@ PREVIEW_OVERRIDES = {
                             # （自動ではユニット版（アンティーカ Ver.）を拾ってしまう。歌唱者・ユニットの登録が無く、先に見つかるため）
     "67": 1440570250,       # き・ま・ぐ・れ☆Café au lait!（CINDERELLA MASTER 033 宮本フレデリカ）。ユーザー指定
                             # （以前は GAME VERSION を拾っていた。Apple では「Cafe」とアクセント無しで登録されているため）
+    # XENOGLOSSIA の曲（765AS）。歌手名義の曲で、同じ曲のカバー・TVサイズ版もあるので手で決める
+    "xg-binetsu": 1543339367,
+    "xg-zankoku": 1498005099,
+    "xg-tabibito": 1615235063,  # 配信は TV ver.（サントラ Vol.2）だけ
+    "xg-koidamon": 1664546774,
+    "xg-liveforlove": 1664547087,
+    "xg-moonlight": 1543339371,
 }
 
 

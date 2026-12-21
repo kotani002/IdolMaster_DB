@@ -1,5 +1,5 @@
 {
- "_comment": "履修ガチャの曲の方向性（管理者が /gacha?edit=1 の編集画面で付けて書き出したもの）。attrs はどのブランドの曲にも付けられるタグ、brand_attrs はそのブランドの曲だけに付けられるタグ（1曲に合わせて最大5つ）。songs は「ブランド:曲ID」→ { form: whole（全体）/ unit（ユニット）/ solo（ソロ）/ crossover（越境曲）, units: [ユニット名], attrs: [タグ] }。書いていない項目は曲のデータ（data/songs）から自動で決まる",
+ "_comment": "履修ガチャの曲の方向性（管理者が /gacha?edit=1 の編集画面で付けて書き出したもの）。attrs はどのブランドの曲にも付けられるタグ、brand_attrs はそのブランドの曲だけに付けられるタグ（1曲に合わせて最大5つ）。songs は「ブランド:曲ID」→ { form: whole（全体）/ unit（ユニット）/ solo（ソロ）/ crossover（越境曲）/ other（その他。XENOGLOSSIA の曲など）, units: [ユニット名], attrs: [タグ] }。書いていない項目は曲のデータ（data/songs）から自動で決まる",
  "attrs": [
   "かっこいい",
   "かわいい",
@@ -42,6 +42,24 @@
   ]
  },
  "songs": {
+  "as:xg-binetsu": {
+   "form": "other"
+  },
+  "as:xg-koidamon": {
+   "form": "other"
+  },
+  "as:xg-liveforlove": {
+   "form": "other"
+  },
+  "as:xg-moonlight": {
+   "form": "other"
+  },
+  "as:xg-tabibito": {
+   "form": "other"
+  },
+  "as:xg-zankoku": {
+   "form": "other"
+  },
   "cg:100": {
    "attrs": [
     "かわいい"
