@@ -934,7 +934,7 @@ MANUAL_SONGS: dict[str, list[dict]] = {
          "url": "https://columbia.jp/idolmaster/imasnews/260911.html", "singers": ["星井美希", "玲音"]},
     ],
     # アニメ「アイドルマスター XENOGLOSSIA」（2007年）の主題歌・挿入歌。ふじわらはじめ未登録なので手で足す。
-    # 初代（765AS）の曲とし、履修ガチャの形式は「その他」にする（ユーザー判断。形式は data/song_tags.json の form: "other"）
+    # 初代（765AS）の曲とし、履修ガチャの形式は「XENOGLOSSIA」にする（ユーザー判断。形式は data/song_tags.json の form: "xenoglossia"）
     # XENOGLOSSIA の天海春香・高槻やよいは 765AS と声優が違うので、区別できるように声優名も書く
     "as": [
         {"id": "xg-binetsu", "title": "微熱S.O.S!!", "kana": "びねつえすおーえす",
