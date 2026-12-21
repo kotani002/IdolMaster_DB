@@ -7,8 +7,8 @@
 import { packState, shareUrl, encodeSheet, createShortUrl, ALL_BRAND, LIMITS } from "./share.js?v=af17f431";
 // 共有ページ・履修ガチャと同じ部品
 import {
-  $, h, getJSON, toast, hexToRgb, inkFor, isLight, NOT_UNIT, dropShodai, NOW_PRINTING, singerNote as singerNoteBase,
-} from "./common.js?v=94b6b244";
+  $, h, getJSON, toast, hexToRgb, inkFor, isLight, NOT_UNIT, dropShodai, NOW_PRINTING, singerNote as singerNoteBase, cdNote,
+} from "./common.js?v=2ef35c5b";
 // 文言・1枚の曲数などの設定
 import { HASHTAG, DEFAULT_NAME, SONGS_PER_IMAGE, IMAGE_SCALE, IMAGE_QUALITY, LISTEN_LEAD, LISTEN_BAND } from "./config.js?v=fca5d0a0";
 
@@ -25,7 +25,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 
 // ---------------------------------------------------------------- data
 
-const DB = { brands: [], themes: [], jackets: {}, jacketAlts: {}, meta: {}, events: [], units: {}, songs: {}, idols: {}, aliases: new Map(), singers: new Map() };
+const DB = { brands: [], themes: [], jackets: {}, jacketAlts: {}, meta: {}, events: [], units: {}, songs: {}, idols: {}, aliases: new Map(), singers: new Map(), cds: {} };
 
 // 楽曲のジャケット。越境曲はブランドごとに別の盤があるので「ブランド:曲ID」を先に見る
 function jacketOf(songId, brandId) {
@@ -168,14 +168,18 @@ function norm(s) {
 // 曲の略称：「ブランド:曲ID」（または曲IDだけ）→ 略称（norm したもの）の一覧
 async function loadAliases() {
   try {
-    const tags = await getJSON("data/song_tags.json");
+    const [tags, cds] = await Promise.all([
+      getJSON("data/song_tags.json"),
+      getJSON("data/jacket_cds.json", {}), // ジャケットの下の「収録CD：…」
+    ]);
+    DB.cds = cds;
     for (const [k, v] of Object.entries(tags?.songs || {})) {
       const list = Array.isArray(v?.aliases) ? v.aliases.filter((a) => typeof a === "string" && a.trim()) : [];
       if (list.length) DB.aliases.set(k, list.map((a) => [a.trim(), norm(a)]));
       // 管理者が決めた歌唱者の表示（ジャケットの下の「歌：…」）
       if (typeof v?.singer === "string" && v.singer.trim()) DB.singers.set(k, v.singer.trim().slice(0, 60));
     }
-    // 読み込む前に描いたカードの「歌：…」を付け直す
+    // 読み込む前に描いたカードの「歌：…」「収録CD：…」を付け直す
     for (const el of document.querySelectorAll(".card[data-id] .jacket")) el._drawSinger?.();
   } catch {}
 }
@@ -570,14 +574,17 @@ function cardEl(it, idx) {
   };
   drawTags();
 
-  // ジャケットの下に「歌：…」（曲を選んだ・変えたときは paintJacket から描き直す）
+  // ジャケットの下に「歌：…」「収録CD：…」（曲を選んだ・変えたときは paintJacket から描き直す）
   const singer = h("div", { class: "jk-singer" });
-  jacket._drawSinger = () => { const t = singerLine(it); singer.textContent = t; singer.hidden = !t; };
+  const cd = h("div", { class: "jk-singer jk-cd" });
+  jacket._drawSinger = () => {
+    for (const [el, t] of [[singer, singerLine(it)], [cd, cdLine(it)]]) { el.textContent = t; el.hidden = !t; }
+  };
   jacket._drawSinger();
   card.append(
     head, chips,
     h("div", { class: "card-body" },
-      h("div", { class: "jk-col sheet-jk" }, jacket, singer),
+      h("div", { class: "jk-col sheet-jk" }, jacket, singer, cd),
       h("div", { class: "card-main" },
         songField,
         pitchBox,
@@ -615,6 +622,8 @@ function singerLine(it) {
   const s = (DB.songs[b] || []).find((x) => String(x.id) === String(it.songId));
   return s ? singerNote(s, b) : "";
 }
+// その下の「収録CD：…」（別の公式ジャケットを選んだ曲には出さない）
+const cdLine = (it) => (it.jacketAlt ? "" : cdNote(DB.cds, it.brand || state.from, it.songId));
 // 全体曲は「歌：SideM全体」のようにブランド名＋全体（ユーザー判断）。複数ユニットは「歌：Beit、Jupiter、THE 虎牙道」
 // （作り方は common.js の singerNote と同じ。ここではブランドIDで呼べるようにする）
 const singerNote = (s, b = state.from) => singerNoteBase(s, brand(b).name);
@@ -1100,7 +1109,8 @@ function buildSheet(items, jackets, start = 0, page = 1, pages = 1) {
               jk.src ? "" : "NO IMAGE",
               // 試聴できそうな曲（一覧から選んだ曲）には、共有ページと同じ ▶ を描いて「聴ける」と気付いてもらう
               it.songId ? h("span", { class: "x-play", style: { background: f.color } }, h("span", { class: "x-play-icon", style: { borderLeftColor: f.ink } })) : null),
-            singerLine(it) ? h("div", { class: "x-singer" }, singerLine(it)) : null),
+            singerLine(it) ? h("div", { class: "x-singer" }, singerLine(it)) : null,
+            cdLine(it) ? h("div", { class: "x-singer x-cd" }, cdLine(it)) : null),
           h("div", { class: "x-main" },
             // 全ブランドのシートでは、曲ごとにブランドを出す
             isAll() && songBrand(it) !== ALL_BRAND.id ? h("div", { class: "x-brand", style: { background: brand(songBrand(it)).color, color: brand(songBrand(it)).ink } }, brand(songBrand(it)).name) : null,
@@ -1174,11 +1184,13 @@ function fitSheet(sheet) {
     const title = card.querySelector(".x-title");
     fitText(title, inLines(2));
     if (!inBox(card.querySelector(".x-main"))) fitText(title, inLines(1));
-    const singer = card.querySelector(".x-singer");
-    if (singer) fitText(singer, inLines(2));
+    for (const line of card.querySelectorAll(".x-singer")) fitText(line, inLines(2)); // 「歌：…」「収録CD：…」
     const pitch = card.querySelector(".x-pitch");
     if (pitch?.textContent) fitText(pitch, inBox);
   }
+  // 「歌：…」「収録CD：…」がジャケットの下に入りきらないときは、足りない分だけジャケットを小さくする（1枚の中では同じ大きさ）
+  const over = Math.max(0, ...[...sheet.querySelectorAll(".x-jk-col")].map((c) => c.scrollHeight - c.clientHeight));
+  if (over) for (const j of sheet.querySelectorAll(".x-jacket")) j.style.width = j.style.height = `${j.offsetWidth - over}px`;
 }
 
 // 上限（ユーザー判断）は共有URLの形式と同じ share.js の LIMITS を使う（1枚の画像の曲数は config.js の SONGS_PER_IMAGE）

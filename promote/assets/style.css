@@ -192,6 +192,7 @@ a { color: inherit; }
 /* ジャケットとその下の「歌唱者：…」（布教シート・共有ページ・履修ガチャ） */
 .jk-col { display: flex; flex-direction: column; gap: 8px; align-self: start; min-width: 0; }
 .jk-singer { font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.5; word-break: break-word; }
+.jk-cd { margin-top: -4px; }
 .jk-singer[hidden] { display: none; }
 .jacket {
   width: 180px; aspect-ratio: 1; border-radius: 12px; border: none; padding: 0;
@@ -632,7 +633,8 @@ html.booting .topbar, html.booting .wrap { visibility: hidden; opacity: 0; }
 .x-no { font-size: 15px; font-weight: 800; padding: 2px 11px 3px; border-radius: 999px; }
 .x-body { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 16px 18px; }
 .x-jk-col { flex: none; width: 176px; display: flex; flex-direction: column; gap: 8px; }
-.x-singer { font-size: 14px; font-weight: 800; color: #8a8593; line-height: 1.4; word-break: break-word; overflow: hidden; }
+.x-singer { flex: none; font-size: 14px; font-weight: 800; color: #8a8593; line-height: 1.4; word-break: break-word; overflow: hidden; }
+.x-cd { margin-top: -4px; }
 .x-jacket {
   position: relative;
   width: 176px; height: 176px; flex: none; border-radius: 12px;
@@ -689,6 +691,7 @@ html.booting .topbar, html.booting .wrap { visibility: hidden; opacity: 0; }
 .port.rows-3 .x-jk-col { width: 200px; gap: 8px; }
 .port.rows-3 .x-jacket { width: 200px; height: 200px; }
 .port.rows-3 .x-singer { font-size: 16px; }
+.port.rows-3 .x-cd { font-size: 14px; }
 .port.rows-3 .x-brand { margin-bottom: 4px; padding: 1px 12px 3px; font-size: 14px; }
 .port.rows-3 .x-title { padding-bottom: 6px; font-size: 28px; }
 .port.rows-3 .x-pitch { margin-top: 8px; font-size: 19px; line-height: 1.6; min-height: 3.2em; }

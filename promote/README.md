@@ -117,6 +117,7 @@ _headers                Cloudflare Pages のヘッダー（キャッシュ・CSP
 scripts/update_versions.py  読み込むファイルの ?v= を中身に合わせて付け直し、CSP も作り直す（ファイルを変えたら commit 前に必ず実行）
 scripts/update_csp.py   _headers の CSP を作り直す（update_versions.py からも呼ばれる）
 data/events.json        イベントの出演者（デレミリ対バン・エムシャニ対バン Day1/Day2。公式の出演者ページを見て手で更新）
+data/jacket_cds.json    ジャケットの下に出す「収録CD：「…」」（「ブランド:曲ID」→ CD名。手で書く）
 data/jackets.json       楽曲ID → ジャケットURL の対応表（任意。書いた曲は選曲時に自動で入る）
 data/songs/<brand>.json ブランド別の曲一覧（自動生成。units に歌唱ユニット名）
 data/units.json         ユニット名 → よみ（自動生成。ひらがなでユニット検索するため）
@@ -186,6 +187,7 @@ python scripts/fetch_jackets.py gm
 - 取得元：シンデレラガールズは公式ポータル、ミリオンライブ・シャイニーカラーズ・SideM はランティスのサイト、学園アイドルマスターは公式レーベルサイト（`scripts/fetch_jackets.py` の `SOURCES`）。
 - 同じ曲が複数のCDに入っている場合は、本人歌唱版が入ったCDのうち一番早く発売されたもののジャケットを使います。ライブBD・カラオケ版は、CDで見つからない曲にだけ使います。
 - SideM の F＠NTASTIC COMBINATION のように2つのユニットが同じ曲をそれぞれのCDで出している曲は、両方のジャケットを `data/jacket_alts.json` に書き出し、サイトのジャケット画面で「公式ジャケットから選ぶ」として切り替えられます（`scripts/fetch_jackets.py` の `ALT_SERIES`）。
+- ジャケットが別の曲の名前の CD になっている曲（カップリング曲など）は、`data/jacket_cds.json` に `"cg:89": "Tulip"` のように書くと、ジャケットの下に「収録CD：「Tulip」」と出ます（今はシンデレラガールズの曲だけ）。自動では増えません。ジャケットを変えたときは、ここも直してください。
 - 使うジャケットを手で決めた曲は `data/jacket_overrides.json`（ブランド → 曲ID → ジャケットURL）に書きます。ここに書いた曲は、照合結果より優先されます。
 - 取得したページは `scripts/.cache/` に保存されます。照合ルールだけ変えたいときは `--offline` を付ければ再取得しません。
 - 照合できなかった曲は `scripts/.cache/<brand>_unmatched.txt` に出力されます。
