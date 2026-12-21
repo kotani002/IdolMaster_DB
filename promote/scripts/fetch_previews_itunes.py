@@ -85,6 +85,7 @@ def starlit_tracks() -> list[dict]:
 # 手で決めた試聴（照合より優先する）。キーは previews.json と同じ（越境曲は「ブランド:曲ID」）
 #   値は Apple Music の trackId（曲の URL の「?i=」の後ろの数字）
 PREVIEW_OVERRIDES = {
+    "3117": 1659369323,  # オーバーマスター：プロジェクト・フェアリーの3人版（STARLIT SEASON 04 の6人版にしない：ユーザー判断）
     "cg:4411": 1579016507,  # VOY@GER（シンデレラガールズ バージョン）。ユーザー指定
     "9760": 1779614260,     # Clean.Clean up（コメティック / ECHOES 08）。ユーザー指定
     "11327": 1818073120,    # GET OVER（ストレイライト / 円環 -Halo around- 02）。ユーザー指定
