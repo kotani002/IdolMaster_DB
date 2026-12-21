@@ -1,6 +1,6 @@
 // 履修ガチャ（gacha.html）：知らないブランドの曲を、方向性を選んで1曲ずつ引く。その場で試聴して、
 // 気に入ったらサブスク（Apple Music・Spotify・YouTube Music・Amazon Music）で聴く／プレゼンシートに感想を書く。
-//   候補はお試し視聴できる曲（data/previews.json）だけ（876プロだけは、試聴が無くてもジャケットがあれば候補にする）。
+//   候補はお試し視聴できる曲（data/previews.json）と、試聴が無くてもジャケットがある曲。試聴が無い曲は「お試し視聴がありません」と出して、サブスクへ誘導する。
 //   引いた曲を試聴すると「履修した曲」としてこの端末に記録する（localStorage。試聴が無い曲は、サブスクのリンクを開いたら記録）。
 //
 // 曲の方向性（1曲ごと）：
@@ -223,12 +223,9 @@ async function ensureSongs(b) {
   if (!own(DB.songs, b)) DB.songs[b] = await getJSON(`data/songs/${b}.json`, [], { cache: "no-cache" });
   return DB.songs[b];
 }
-// お試し視聴が無くても、ジャケットがあれば引けるブランド（876プロは配信・試聴の無い曲が多いため：ユーザー判断）
-const JACKET_ONLY_BRANDS = new Set(["876"]);
 const hasPreview = (b, s) => Boolean(trackIdOf(DB.previews, b, s.id));
-const playable = (b) => ownList(DB.songs, b).filter((s) => hasPreview(b, s)
-  || (JACKET_ONLY_BRANDS.has(b) && jacketOf(DB.jackets, s.id, b)));
-const poolNote = (b) => JACKET_ONLY_BRANDS.has(b) ? "お試し視聴できる曲・ジャケットがある曲から" : "お試し視聴できる曲から";
+// ガチャで引ける曲。お試し視聴（Apple Music）が無くても、ジャケットがあれば引ける（どのブランドも同じ：ユーザー判断）
+const playable = (b) => ownList(DB.songs, b).filter((s) => hasPreview(b, s) || jacketOf(DB.jackets, s.id, b));
 function matches(b, s, { form = st.form, unit = st.unit, offAttrs = st.offAttrs } = {}) {
   const m = metaOf(b, s);
   if (form === "all" ? RARE_FORMS.has(m.form) : m.form !== form) return false;
@@ -306,7 +303,7 @@ function drawFilters() {
     ...used.map(([a, n]) => chip(a, n, !st.offAttrs.has(a), () => { if (!st.offAttrs.delete(a)) st.offAttrs.add(a); drawFilters(); })));
   // 件数
   const n = candidates(b).length;
-  $("#g-count").textContent = n ? `候補 ${n}曲（${poolNote(b)}）` : "この条件の曲はありません";
+  $("#g-count").textContent = n ? `候補 ${n}曲` : "この条件の曲はありません";
   $("#g-draw").disabled = n === 0;
 }
 
@@ -453,7 +450,8 @@ function resultCard({ brand: b, song: s, track }) {
           metaEl(b, s)),
         track?.preview ? h("div", { class: "v-progress", "aria-hidden": "true" }, bar)
           : h("span", { class: "v-nopreview" }, hasPreview(b, s) ? "試聴を読み込めませんでした" : "この曲はお試し視聴がありません"),
-        h("div", { class: "g-listen-label" }, "気に入ったら、サブスクで聴いてみよう"),
+        // Apple Music のリンク（試聴）が無い曲は、上の「お試し視聴がありません」の下でサブスクへ誘導する（ユーザー判断）
+        h("div", { class: "g-listen-label" }, hasPreview(b, s) ? "気に入ったら、サブスクで聴いてみよう" : "気になったら、サブスクで探してみよう"),
         // 試聴が無い曲は、サブスクのリンクを開いたら「履修した」として記録する
         h("div", { class: "v-links", onclick: (e) => { if (!track?.preview && e.target.closest("a")) markStudied(key); } },
           linkEls(musicLinks(s.title, track), LINKS.gacha)),
@@ -614,7 +612,7 @@ function drawEditor() {
         `形式（全体・ユニット・ソロ）とユニット名は、空なら曲のデータから自動で決まります。属性は1曲${MAX_ATTRS}つまで。`,
         "編集はこの端末の下書きに保存されます（この画面を開いているときだけガチャにも反映）。全員に反映するには「書き出す」で song_tags.json を保存し、data/ に置いて commit してください。"),
       h("div", { class: "g-edit-tools" },
-        q, check("試聴できる曲だけ", "onlyPlayable"), check("属性が未設定の曲だけ", "onlyUntagged")),
+        q, check("ガチャに出る曲だけ", "onlyPlayable"), check("属性が未設定の曲だけ", "onlyUntagged")),
       h("div", { class: "g-edit-tools" },
         h("button", { type: "button", class: "btn primary small", onclick: exportTags }, "書き出す（song_tags.json）"),
         h("button", { type: "button", class: "btn small", onclick: () => file.click() }, "読み込む"),
