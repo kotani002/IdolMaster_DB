@@ -13,9 +13,9 @@
 // 試聴の再生・ジャケット・サブスクのリンクなどの部品は common.js（共有ページと共通）
 
 import {
-  $, h, getJSON, toast, own, ownList, trackIdOf, jacketOf, singerNote, SINGER_MAX, jacketEl, NOT_UNIT, dropShodai,
+  $, h, getJSON, toast, own, ownList, trackIdOf, jacketOf, singerNote, cdNote, SINGER_MAX, jacketEl, NOT_UNIT, dropShodai,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
-} from "./common.js?v=94b6b244";
+} from "./common.js?v=2ef35c5b";
 import { LINKS } from "./config.js?v=fca5d0a0";
 
 const STORE_KEY = "imas-gacha-v1";
@@ -429,6 +429,7 @@ function compactCard({ brand: b, song: s, track }) {
 function resultCard({ brand: b, song: s, track }) {
   const br = brand(b);
   const note = singerText(b, s);
+  const cd = cdNote(DB.cds, b, s.id);
   const key = songKey(b, s);
   const btn = h("button", { type: "button", class: "v-play", "aria-label": `「${s.title}」を試聴する`, onclick: () => togglePlay(key, track.preview) },
     h("span", { class: "v-play-icon", "aria-hidden": "true" }));
@@ -439,12 +440,13 @@ function resultCard({ brand: b, song: s, track }) {
       h("span", { class: "v-theme" }, `${br.short}の曲`),
       EDIT ? null : studyBadge(key)),
     h("div", { class: "card-body" },
-      // ジャケットの下に「歌：…」
+      // ジャケットの下に「歌：…」「収録CD：…」
       h("div", { class: "jk-col" },
         h("div", { class: "v-jacket-wrap" },
           jacketEl(jacketOf(DB.jackets, s.id, b), "auto", "g-reveal"),
           track?.preview ? btn : null),
-        note ? h("div", { class: "jk-singer" }, note) : null),
+        note ? h("div", { class: "jk-singer" }, note) : null,
+        cd ? h("div", { class: "jk-singer jk-cd" }, cd) : null),
       h("div", { class: "card-main" },
         h("div", { class: "v-title-row" },
           h("h2", { class: "v-title" }, s.title),
@@ -651,12 +653,13 @@ async function init() {
   loadStore();
   loadStudied();
   let tags;
-  [DB.brands, DB.jackets, tags, DB.previews] = await Promise.all([
+  [DB.brands, DB.jackets, tags, DB.previews, DB.cds] = await Promise.all([
     getJSON("data/brands.json"),
     getJSON("data/jackets.json", {}),
     // 方向性・試聴データは毎回新しいか確かめる（共有ページと同じ。足した曲・付けた方向性がすぐ出るように）
     getJSON("data/song_tags.json", {}, { cache: "no-cache" }),
     getJSON("data/previews.json", {}, { cache: "no-cache" }),
+    getJSON("data/jacket_cds.json", {}), // ジャケットの下の「収録CD：…」
   ]);
   DB.tags = {
     _comment: typeof tags?._comment === "string" ? tags._comment : "",

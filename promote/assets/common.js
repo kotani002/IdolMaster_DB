@@ -101,6 +101,12 @@ export function singerNote(s, brandName, custom = "") {
   return list.length ? `歌：${list.join("、")}` : "";
 }
 
+// 「収録CD：「Tulip」」。ジャケットが別の曲の名前の CD になっている曲だけ（data/jacket_cds.json。「ブランド:曲ID」→ CD名。ユーザー判断）
+export const cdNote = (cds, b, id) => {
+  const cd = id == null ? "" : ownStr(cds, `${b}:${id}`);
+  return cd ? `収録CD：「${cd}」` : "";
+};
+
 // ---------------------------------------------------------------- ジャケット（app.js の imgUrl・jacketPos を簡略化したもの）
 const HOTLINK_HOSTS = new Set(["shinycolors.lantis.jp"]);
 function imgUrl(u) {
