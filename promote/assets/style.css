@@ -322,6 +322,16 @@ a { color: inherit; }
 .guide-more { margin-top: 12px; font-size: 13px; }
 .guide-more summary { cursor: pointer; font-weight: 800; color: var(--muted); }
 .guide-more ul { margin: 8px 0 0; padding-left: 1.3em; display: grid; gap: 4px; line-height: 1.6; color: var(--muted); }
+/* 初回に好きなブランドを聞く画面（app.js の askBrand） */
+.brand-ask-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.brand-ask { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; overflow-y: auto; }
+.brand-ask-btn {
+  min-height: 48px; padding: 6px 10px; border: 1px solid; border-left-width: 6px; border-radius: 12px;
+  background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; line-height: 1.35; text-align: left; cursor: pointer;
+}
+.brand-ask-btn:hover, .brand-ask-btn:focus-visible { background: #fbf6ec; }
+.brand-ask-btn:last-child { grid-column: 1 / -1; }
+@media (max-width: 480px) { .brand-ask-btn { padding: 6px 4px 6px 8px; font-size: 12px; letter-spacing: -.03em; } } /* 名前が1行に収まるように */
 /* 画像を作る前の確認 */
 .pre-notes { margin: 4px 0 2px; padding-left: 1.2em; line-height: 1.7; font-size: 14px; }
 .pre-notes li + li { margin-top: 6px; }
