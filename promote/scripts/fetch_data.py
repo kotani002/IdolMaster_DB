@@ -409,6 +409,8 @@ CROSSOVER_SONGS: dict[int, set[str]] = {
 }
 # 越境曲に付ける検索用の名前（「スターリットシーズン」「スタマス」で検索すると出る）。名前 → よみ
 STARLIT = {"スターリットシーズン": "すたーりっとしーずん", "スタマス": "すたます"}
+# アニメ「アイドルマスター XENOGLOSSIA」の曲に付ける検索用の名前。common.js の NOT_UNIT にも書く
+XENOGLOSSIA = {"XENOGLOSSIA": "ぜのぐらしあ", "ゼノグラシア": "ぜのぐらしあ"}
 CROSSOVER_TAGS: dict[int, list[str]] = {
     sid: list(STARLIT) for sid in (4072, 4387, 4421, 4422, 4596, 4775, 4801)  # アイドルマスター スターリットシーズンの曲
 }
@@ -835,8 +837,9 @@ def attach_units(only: list[str] | None = None, refresh: bool = True) -> None:
     kana[WHOLE_SONG] = "ぜんたいきょく"
     kana[CROSSOVER] = "えっきょうきょく"
     kana.update(STARLIT)
+    kana.update(XENOGLOSSIA)
     kana.update(GROUP_TAG_KANA)
-    names |= {WHOLE_SONG, CROSSOVER, *STARLIT, *GROUP_TAG_KANA}
+    names |= {WHOLE_SONG, CROSSOVER, *STARLIT, *XENOGLOSSIA, *GROUP_TAG_KANA}
     write(DATA / "units.json", {k: kana[k] for k in sorted(kana) if k in names})
     for b in only or list(BRANDS):
         f = DATA / "songs" / f"{b}.json"
@@ -929,6 +932,24 @@ MANUAL_SONGS: dict[str, list[dict]] = {
          "url": "https://columbia.jp/idolmaster/imasnews/260911.html", "singers": ["玲音"]},
         {"id": "961-flame", "title": "FlaME", "kana": "ふれいむ",
          "url": "https://columbia.jp/idolmaster/imasnews/260911.html", "singers": ["星井美希", "玲音"]},
+    ],
+    # アニメ「アイドルマスター XENOGLOSSIA」（2007年）の主題歌・挿入歌。ふじわらはじめ未登録なので手で足す。
+    # 初代（765AS）の曲とし、履修ガチャの形式は「その他」にする（ユーザー判断。形式は data/song_tags.json の form: "other"）
+    # XENOGLOSSIA の天海春香・高槻やよいは 765AS と声優が違うので、区別できるように声優名も書く
+    "as": [
+        {"id": "xg-binetsu", "title": "微熱S.O.S!!", "kana": "びねつえすおーえす",
+         "url": "https://music.apple.com/jp/album/1543338904?i=1543339367", "singers": ["橋本みゆき"], "units": list(XENOGLOSSIA)},
+        {"id": "xg-zankoku", "title": "残酷よ希望となれ", "kana": "ざんこくよきぼうとなれ",
+         "url": "https://music.apple.com/jp/album/1498005098?i=1498005099", "singers": ["結城アイラ"], "units": list(XENOGLOSSIA)},
+        {"id": "xg-tabibito", "title": "悠久の旅人〜Dear boy", "kana": "ゆうきゅうのたびびとでぃあぼーい",
+         "url": "https://music.apple.com/jp/album/1615234046?i=1615235063", "singers": ["Snow*"], "units": list(XENOGLOSSIA)},
+        {"id": "xg-koidamon", "title": "恋だもん〜初級編〜", "kana": "こいだもんしょきゅうへん",
+         "url": "https://music.apple.com/jp/album/1664546762?i=1664546774",
+         "singers": ["天海春香（井口裕香）", "高槻やよい（小清水亜美）"], "units": list(XENOGLOSSIA)},
+        {"id": "xg-liveforlove", "title": "LIVE for LOVE", "kana": "らいぶふぉーらぶ",
+         "url": "https://music.apple.com/jp/album/1664546762?i=1664547087", "singers": ["天海春香（井口裕香）"], "units": list(XENOGLOSSIA)},
+        {"id": "xg-moonlight", "title": "ムーンライト・ラビリンス", "kana": "むーんらいと・らびりんす",
+         "url": "https://music.apple.com/jp/album/1543338904?i=1543339371", "singers": ["橋本みゆき"], "units": list(XENOGLOSSIA)},
     ],
 }
 # 歌唱者・ユニットの手直し（ブランド → 曲ID → 上書きする項目）。ディアリースターズのカバー版（Alternative Tracks

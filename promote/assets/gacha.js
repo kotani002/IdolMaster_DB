@@ -4,7 +4,7 @@
 //   引いた曲を試聴すると「履修した曲」としてこの端末に記録する（localStorage。試聴が無い曲は、サブスクのリンクを開いたら記録）。
 //
 // 曲の方向性（1曲ごと）：
-//   形式：whole（全体曲）／ unit（ユニット曲）／ solo（ソロ曲）／ crossover（越境曲）  … 書いていなければ曲のデータから自動で決まる
+//   形式：whole（全体曲）／ unit（ユニット曲）／ solo（ソロ曲）／ crossover（越境曲）／ other（その他） … 書いていなければ曲のデータから自動で決まる
 //   ユニット名：書いていなければ曲のデータの units（「全体曲」「越境曲」などの検索用の名前は除く）
 //   属性：data/song_tags.json の attrs（かっこいい・かわいい・メロい…）から最大 MAX_ATTRS 個
 // 管理者は gacha?edit=1 の編集画面で付け替え、song_tags.json に書き出して commit する（サーバーは使わない）。
@@ -15,21 +15,24 @@
 import {
   $, h, getJSON, toast, own, ownList, trackIdOf, jacketOf, singerNote, SINGER_MAX, jacketEl, NOT_UNIT, dropShodai,
   lookupTracks, musicLinks, linkEls, audio, startPreview, stopPreview,
-} from "./common.js?v=13568a60";
+} from "./common.js?v=94b6b244";
 import { LINKS } from "./config.js?v=fca5d0a0";
 
 const STORE_KEY = "imas-gacha-v1";
 const DRAFT_KEY = "imas-gacha-tags-draft-v1";
 const EDIT = new URLSearchParams(location.search).has("edit");
 const MAX_ATTRS = 5;
-const FORMS = { whole: "全体曲", unit: "ユニット曲", solo: "ソロ曲", crossover: "越境曲" };
+const FORMS = { whole: "全体曲", unit: "ユニット曲", solo: "ソロ曲", crossover: "越境曲", other: "その他" };
 const FORM_CHOICES = [
   { id: "all", label: "おまかせ" },
   { id: "whole", label: "全体歌唱曲" },
   { id: "unit", label: "ユニット曲" },
   { id: "solo", label: "ソロ曲" },
   { id: "crossover", label: "ブランドを越えた曲（越境曲）" },
+  { id: "other", label: "その他" }, // 派生アニメの曲など（XENOGLOSSIA）。自動では付かず、song_tags.json の form で付ける
 ];
+// 当てはまる曲があるブランドでだけ出す形式
+const RARE_FORMS = new Set(["other"]);
 // いくつかのグループでできているブランドは、「全体歌唱曲」「ソロ曲」をグループ別に分けて出す（ユーザー判断）。
 // 876プロは vα-liv とディアリースターズの2つ：vα-liv全体歌唱曲・vα-livソロ曲・ディアリ全体歌唱曲・ディアリソロ曲。
 // 全体曲は曲のデータの units（「全体曲」＋グループ名）、ソロ曲は歌唱者がそのグループのメンバーかで分ける
@@ -266,6 +269,7 @@ function drawFilters() {
   // 選んでいたタグがこのブランドの曲に無ければ外す（形式の曲数もタグを外した数で出すため、先に外す）
   if (st.attr && !playable(b).some((s) => metaOf(b, s).attrs.includes(st.attr))) st.attr = "";
   // 形式
+  if (RARE_FORMS.has(st.form) && !candidates(b, { form: st.form, unit: "", attr: "" }).length) { st.form = "all"; st.unit = ""; }
   // （グループ別に分けるブランドは「全体歌唱曲」「ソロ曲」の代わりにグループ別のボタンを出し、0曲の形式は出さない）
   const groups = formGroups(b);
   const others = FORM_CHOICES.filter((f) => !["all", ...GROUPED_FORMS].includes(f.id) && candidates(b, { form: f.id, unit: "", attr: "" }).length);
@@ -277,7 +281,7 @@ function drawFilters() {
     ? [formChip("おまかせ", "all", ""),
       ...groups.flatMap((g) => [formChip(g.whole, "whole", g.unit), formChip(g.solo, "solo", g.unit)]),
       ...others.map((f) => formChip(f.label, f.id, ""))]
-    : FORM_CHOICES.map((f) => formChip(f.label, f.id, ""))));
+    : FORM_CHOICES.filter((f) => !RARE_FORMS.has(f.id) || others.some((o) => o.id === f.id)).map((f) => formChip(f.label, f.id, ""))));
   // ユニット（形式がユニット曲のとき。候補の曲が多い順）
   const unitField = $("#g-units-field");
   unitField.hidden = st.form !== "unit";

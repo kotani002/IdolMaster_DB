@@ -8,7 +8,7 @@ import { packState, shareUrl, encodeSheet, createShortUrl, ALL_BRAND, LIMITS } f
 // 共有ページ・履修ガチャと同じ部品
 import {
   $, h, getJSON, toast, hexToRgb, inkFor, isLight, NOT_UNIT, dropShodai, NOW_PRINTING, singerNote as singerNoteBase,
-} from "./common.js?v=13568a60";
+} from "./common.js?v=94b6b244";
 // 文言・1枚の曲数などの設定
 import { HASHTAG, DEFAULT_NAME, SONGS_PER_IMAGE, IMAGE_SCALE, IMAGE_QUALITY, LISTEN_LEAD, LISTEN_BAND } from "./config.js?v=fca5d0a0";
 
