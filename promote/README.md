@@ -82,10 +82,11 @@
   - 画像は**4曲で1枚**（`assets/config.js` の `SONGS_PER_IMAGE`）。4曲の画像は横長 4:3（1500×1125、2列×2段）、3曲以下の画像は縦長 3:4（1350×1800、縦に並べる）。
   - 入りきらない文（名前・お題・曲名・歌・プレゼン内容）と、2行に入りきらない歌って欲しいアイドルは「…」で省略します（`assets/app.js` の `fitSheet`）。縦長の画像では、プレゼン内容を最低2行出します。
 - 同じ画面に**共有URL**が出ます。X へのポストの投稿文にも入ります。開いた人は、ブラウザで曲・お題・プレゼン内容・歌って欲しいアイドルを見て、曲を Apple Music の試聴（約30秒）で聴けます（`view.html`）。「続けて試聴する」で上から順に流せます。各曲に「Apple Musicで聴く」「Spotifyで探す」「YouTubeで探す」のリンクがあります（`assets/config.js` の `LINKS`）。Xにポストの文章と画像の下には「▶ 紹介した曲は、…お試し視聴できます」と入れ、URLの先で試聴できると分かるようにしています（文言は `assets/config.js`）。
-  - 共有URLは**短いURL**（例：`https://imasfan-presen.pages.dev/view?s=Ab3dEf7h`）です。シートを ID の並びにした「コード」（プレゼン内容も入る）を、Cloudflare Pages Functions（`functions/api/share.js`）で **D1** に保存し、8文字の ID で開きます。同じシートは同じ ID になります。
+  - 共有URLは**短いURL**（例：`https://imasfan-presen.pages.dev/view?s=Ab3dEf7h`）です。シートを ID の並びにした「コード」（プレゼン内容も入る）を、Cloudflare Pages Functions（リポジトリ直下の `functions/api/share.js`）で **D1** に保存し、8文字の ID で開きます。同じシートは同じ ID になります。
   - 短いURLを作れないとき（D1 の無料枠を超えた日・作りすぎで断られた・手元の `python -m http.server` など）は、コードを URL の `#` 以降に入れた**長いURL**（`view#c…`）を出します。こちらはサーバーに保存しません。以前の形式 `view#b…`（プレゼン内容なし）も開けます。
   - 作りすぎ防止：同じ接続元から10分間に30件まで（接続元はハッシュにして保存し、ほかには使いません）。
   - **公開サイトの設定（初回だけ）**：Cloudflare ダッシュボードで D1 データベース（例：`imas-presen-share`）を作り、Pages プロジェクトの「設定 → バインディング」で **D1 データベース・変数名 `DB`** として結び付けて、再デプロイします。テーブル `shares` は最初に使ったときに自動で作られます。結び付けていない間は長いURLになります。
+  - **動いているかの確認**：https://imasfan-presen.pages.dev/api/share/AAAAAAAA を開き、`{"error":"not found"}` なら正常、`{"error":"not configured"}` なら D1 の結び付けがまだ、トップページが出るなら `functions/` が読み込まれていません（`functions/` は公開フォルダの `promote/` ではなく、リポジトリ直下に置く必要があります）。
   - 形式（`assets/share.js`）：曲は曲ID、歌って欲しいアイドルはアイドルID、お題は `data/themes.json` の番号、ブランドは `BRAND_CODES` の番号にして、ビット単位で詰めています。名前や色は共有ページがデータから引きます。リストにない曲名・お題・名前、「Day1全員」などのタグだけは文字のまま入ります。
   - **番号を変えないこと**：共有済みの URL が別の曲・人・お題を指してしまうため、次のものは並べ替え・削除をしません（末尾への追加はできます）。
     - `data/themes.json` の並び
@@ -103,7 +104,7 @@ gacha.html              履修ガチャ
 assets/style.css        見た目（.x-* は出力画像用、.v-* は共有ページ用、.hub-* はトップ、.g-* は履修ガチャ）
 assets/app.js           プレゼンシートの処理（履修ガチャからの曲の追加 sheet#add=… も）
 assets/share.js         共有URLの作成・読み取り（app.js と view.js と functions が使う）
-functions/              Cloudflare Pages Functions（短い共有URL：api/share.js が保存、api/share/[id].js が読み出し。保存先は D1）
+../functions/           Cloudflare Pages Functions（promote の中ではなくリポジトリ直下に置く。短い共有URL：api/share.js が保存、api/share/[id].js が読み出し。保存先は D1）
 assets/config.js        変えてよい設定（ハッシュタグ・ポストの文章・ページごとのサブスクのボタン・試聴のフェードなど）
 assets/common.js        3つのページの共通部品（試聴の再生とフェード・ジャケット・「歌：…」・サブスクのリンクなど）
 assets/view.js          共有ページの処理（試聴は iTunes の lookup API で、開いたときに試聴URLを取る）
