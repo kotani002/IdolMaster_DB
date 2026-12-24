@@ -6,7 +6,7 @@
   "cv": "仲村宗悟",
   "color": "#e1261c",
   "group": "DRAMATIC STARS",
-  "count": 42,
+  "count": 44,
   "group_color": "#ffa500"
  },
  {
@@ -16,7 +16,7 @@
   "cv": "内田雄馬",
   "color": "#004ebc",
   "group": "DRAMATIC STARS",
-  "count": 37,
+  "count": 39,
   "group_color": "#ffa500"
  },
  {
@@ -26,7 +26,7 @@
   "cv": "八代拓",
   "color": "#2eb135",
   "group": "DRAMATIC STARS",
-  "count": 35,
+  "count": 37,
   "group_color": "#ffa500"
  },
  {
@@ -66,7 +66,7 @@
   "cv": "土岐隼一",
   "color": "#c2afe6",
   "group": "Altessimo",
-  "count": 31,
+  "count": 32,
   "group_color": "#ffffcc"
  },
  {
@@ -76,7 +76,7 @@
   "cv": "永野由祐",
   "color": "#004898",
   "group": "Altessimo",
-  "count": 31,
+  "count": 32,
   "group_color": "#ffffcc"
  },
  {
@@ -116,7 +116,7 @@
   "cv": "菊池勇成",
   "color": "#ffe200",
   "group": "W",
-  "count": 34,
+  "count": 35,
   "group_color": "#ffff00"
  },
  {
@@ -126,7 +126,7 @@
   "cv": "山谷祥生",
   "color": "#53da3f",
   "group": "W",
-  "count": 36,
+  "count": 37,
   "group_color": "#ffff00"
  },
  {
@@ -136,7 +136,7 @@
   "cv": "熊谷健太郎",
   "color": "#73b8e2",
   "group": "FRAME",
-  "count": 33,
+  "count": 34,
   "group_color": "#008000"
  },
  {
@@ -146,7 +146,7 @@
   "cv": "濱健人",
   "color": "#ea7125",
   "group": "FRAME",
-  "count": 31,
+  "count": 32,
   "group_color": "#008000"
  },
  {
@@ -156,7 +156,7 @@
   "cv": "増元拓也",
   "color": "#7b8d42",
   "group": "FRAME",
-  "count": 30,
+  "count": 31,
   "group_color": "#008000"
  },
  {
@@ -266,7 +266,7 @@
   "cv": "狩野翔",
   "color": "#d88b83",
   "group": "Café Parade",
-  "count": 29,
+  "count": 30,
   "group_color": "#cc66cc"
  },
  {
@@ -276,7 +276,7 @@
   "cv": "天﨑滉平",
   "color": "#008e74",
   "group": "Café Parade",
-  "count": 30,
+  "count": 31,
   "group_color": "#cc66cc"
  },
  {
@@ -286,7 +286,7 @@
   "cv": "古川慎",
   "color": "#6967ab",
   "group": "Café Parade",
-  "count": 30,
+  "count": 31,
   "group_color": "#cc66cc"
  },
  {
@@ -296,7 +296,7 @@
   "cv": "児玉卓也",
   "color": "#eec362",
   "group": "Café Parade",
-  "count": 30,
+  "count": 31,
   "group_color": "#cc66cc"
  },
  {
@@ -306,7 +306,7 @@
   "cv": "小林大紀",
   "color": "#eb6ea5",
   "group": "Café Parade",
-  "count": 29,
+  "count": 30,
   "group_color": "#cc66cc"
  },
  {
@@ -316,7 +316,7 @@
   "cv": "矢野奨吾",
   "color": "#211e55",
   "group": "もふもふえん",
-  "count": 31,
+  "count": 32,
   "group_color": "#ffccff"
  },
  {
@@ -326,7 +326,7 @@
   "cv": "古畑恵介",
   "color": "#e72510",
   "group": "もふもふえん",
-  "count": 31,
+  "count": 32,
   "group_color": "#ffccff"
  },
  {
@@ -336,7 +336,7 @@
   "cv": "村瀬歩/伊能幸輝",
   "color": "",
   "group": "もふもふえん",
-  "count": 28,
+  "count": 29,
   "group_color": "#ffccff"
  },
  {
@@ -346,7 +346,7 @@
   "cv": "伊東健人",
   "color": "#426ca9",
   "group": "S.E.M",
-  "count": 38,
+  "count": 37,
   "group_color": "#ff00cc"
  },
  {
@@ -356,7 +356,7 @@
   "cv": "榎木淳弥",
   "color": "#f7d54e",
   "group": "S.E.M",
-  "count": 37,
+  "count": 36,
   "group_color": "#ff00cc"
  },
  {
@@ -366,7 +366,7 @@
   "cv": "中島ヨシキ",
   "color": "#ee7800",
   "group": "S.E.M",
-  "count": 39,
+  "count": 38,
   "group_color": "#ff00cc"
  },
  {
@@ -376,7 +376,7 @@
   "cv": "寺島惇太",
   "color": "#001ca8",
   "group": "THE 虎牙道",
-  "count": 31,
+  "count": 32,
   "group_color": "#4d4d4d"
  },
  {
@@ -386,7 +386,7 @@
   "cv": "濱野大輝",
   "color": "#fda900",
   "group": "THE 虎牙道",
-  "count": 31,
+  "count": 32,
   "group_color": "#4d4d4d"
  },
  {
@@ -396,7 +396,7 @@
   "cv": "小松昌平",
   "color": "#ba2636",
   "group": "THE 虎牙道",
-  "count": 31,
+  "count": 32,
   "group_color": "#4d4d4d"
  },
  {
@@ -406,7 +406,7 @@
   "cv": "三瓶由布子",
   "color": "#70d551",
   "group": "F-LAGS",
-  "count": 35,
+  "count": 36,
   "group_color": "#0000ff"
  },
  {
@@ -416,7 +416,7 @@
   "cv": "浦尾岳大",
   "color": "#dc291e",
   "group": "F-LAGS",
-  "count": 31,
+  "count": 32,
   "group_color": "#0000ff"
  },
  {
@@ -426,7 +426,7 @@
   "cv": "徳武竜也/比留間俊哉",
   "color": "#d3a243",
   "group": "F-LAGS",
-  "count": 19,
+  "count": 20,
   "group_color": "#0000ff"
  },
  {
@@ -436,7 +436,7 @@
   "cv": "笠間淳",
   "color": "#4d4d4d",
   "group": "Legenders",
-  "count": 34,
+  "count": 35,
   "group_color": "#6880a0"
  },
  {
@@ -446,7 +446,7 @@
   "cv": "汐谷文康",
   "color": "#3f7735",
   "group": "Legenders",
-  "count": 31,
+  "count": 32,
   "group_color": "#6880a0"
  },
  {
@@ -456,7 +456,7 @@
   "cv": "駒田航",
   "color": "#00c4df",
   "group": "Legenders",
-  "count": 31,
+  "count": 32,
   "group_color": "#6880a0"
  },
  {
@@ -466,7 +466,7 @@
   "cv": "伊瀬結陸",
   "color": "#0198f0",
   "group": "C.FIRST",
-  "count": 19,
+  "count": 20,
   "group_color": "#00ccbb"
  },
  {
@@ -476,7 +476,7 @@
   "cv": "大塚剛央",
   "color": "#e01828",
   "group": "C.FIRST",
-  "count": 18,
+  "count": 19,
   "group_color": "#00ccbb"
  },
  {
@@ -486,7 +486,7 @@
   "cv": "宮﨑雅也",
   "color": "#b8f028",
   "group": "C.FIRST",
-  "count": 18,
+  "count": 19,
   "group_color": "#00ccbb"
  }
 ]

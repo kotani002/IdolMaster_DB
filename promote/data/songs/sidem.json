@@ -64,6 +64,20 @@
   ]
  },
  {
+  "id": 14244,
+  "title": "Awakened",
+  "kana": "あうぇいけんど",
+  "url": "https://fujiwarahaji.me/music/sidem/14244",
+  "singers": [
+   "天峰秀",
+   "眉見鋭心",
+   "花園百々人"
+  ],
+  "units": [
+   "C.FIRST"
+  ]
+ },
+ {
   "id": 8749,
   "title": "A CUP OF HAPPINESS",
   "kana": "あかっぷおぶはぴねす",
@@ -146,6 +160,21 @@
   ],
   "units": [
    "Beit"
+  ]
+ },
+ {
+  "id": 14249,
+  "title": "Amazing Moment",
+  "kana": "あめいじんぐもーめんと",
+  "url": "https://fujiwarahaji.me/music/sidem/14249",
+  "singers": [
+   "天道輝",
+   "柏木翼",
+   "桜庭薫"
+  ],
+  "units": [
+   "DRAMATIC STARS",
+   "VΔLZ"
   ]
  },
  {
@@ -800,6 +829,22 @@
   ]
  },
  {
+  "id": 14248,
+  "title": "ALLDAY LOVING！",
+  "kana": "おーるでいらゔぃんぐ",
+  "url": "https://fujiwarahaji.me/music/sidem/14248",
+  "singers": [
+   "アスラン＝ベルゼビュートⅡ世",
+   "卯月巻緒",
+   "東雲荘一郎",
+   "水嶋咲",
+   "神谷幸広"
+  ],
+  "units": [
+   "Café Parade"
+  ]
+ },
+ {
   "id": 8694,
   "title": "ALL nOR NOTHING",
   "kana": "おーるのあなっしんぐ",
@@ -1378,15 +1423,11 @@
   "url": "https://fujiwarahaji.me/music/sidem/8506",
   "singers": [
    "天道輝",
-   "山下次郎",
    "柏木翼",
-   "桜庭薫",
-   "硲道夫",
-   "舞田類"
+   "桜庭薫"
   ],
   "units": [
-   "DRAMATIC STARS",
-   "S.E.M"
+   "DRAMATIC STARS"
   ]
  },
  {
@@ -1629,6 +1670,20 @@
    "Beit",
    "High×Joker",
    "W"
+  ]
+ },
+ {
+  "id": 14247,
+  "title": "Summer Begins, Summer Moves",
+  "kana": "さまーびぎんずさまーむーゔす",
+  "url": "https://fujiwarahaji.me/music/sidem/14247",
+  "singers": [
+   "九十九一希",
+   "兜大吾",
+   "秋月涼"
+  ],
+  "units": [
+   "F-LAGS"
   ]
  },
  {
@@ -2767,6 +2822,19 @@
   ]
  },
  {
+  "id": 14241,
+  "title": "ディソナンス・エデン",
+  "kana": "でぃそなんすえでん",
+  "url": "https://fujiwarahaji.me/music/sidem/14241",
+  "singers": [
+   "神楽麗",
+   "都築圭"
+  ],
+  "units": [
+   "Altessimo"
+  ]
+ },
+ {
   "id": 8598,
   "title": "Determined Soul",
   "kana": "でぃたーみんどそうる",
@@ -2803,6 +2871,19 @@
   ],
   "units": [
    "Café Parade"
+  ]
+ },
+ {
+  "id": 14239,
+  "title": "Date.today",
+  "kana": "でーととぅでい",
+  "url": "https://fujiwarahaji.me/music/sidem/14239",
+  "singers": [
+   "蒼井享介",
+   "蒼井悠介"
+  ],
+  "units": [
+   "W"
   ]
  },
  {
@@ -4291,6 +4372,20 @@
   ]
  },
  {
+  "id": 14240,
+  "title": "White Starlit Night",
+  "kana": "ほわいとすたーりっとないと",
+  "url": "https://fujiwarahaji.me/music/sidem/14240",
+  "singers": [
+   "天道輝",
+   "柏木翼",
+   "桜庭薫"
+  ],
+  "units": [
+   "DRAMATIC STARS"
+  ]
+ },
+ {
   "id": 8655,
   "title": "Hope's Journey",
   "kana": "ほーぷすじゃーにー",
@@ -4958,6 +5053,20 @@
   ]
  },
  {
+  "id": 14246,
+  "title": "もふパ・で・いりゅ～じょん！",
+  "kana": "もふぱでいりゅじょん",
+  "url": "https://fujiwarahaji.me/music/sidem/14246",
+  "singers": [
+   "姫野かのん",
+   "岡村直央",
+   "橘志狼"
+  ],
+  "units": [
+   "もふもふえん（初代）"
+  ]
+ },
+ {
   "id": 8776,
   "title": "約束はドリーミングフライト",
   "kana": "やくそくはどりーみんぐふらいと",
@@ -5313,6 +5422,20 @@
   ]
  },
  {
+  "id": 14245,
+  "title": "Remain Viable",
+  "kana": "りめいんばいあぶる",
+  "url": "https://fujiwarahaji.me/music/sidem/14245",
+  "singers": [
+   "北村想楽",
+   "古論クリス",
+   "葛之葉雨彦"
+  ],
+  "units": [
+   "Legenders"
+  ]
+ },
+ {
   "id": 11523,
   "title": "竜宮逢幻記",
   "kana": "りゅうぐうおうげんき",
@@ -5344,6 +5467,20 @@
    "DRAMATIC STARS",
    "Jupiter",
    "S.E.M"
+  ]
+ },
+ {
+  "id": 14242,
+  "title": "Re RAINBOW",
+  "kana": "りれいんぼう",
+  "url": "https://fujiwarahaji.me/music/sidem/14242",
+  "singers": [
+   "円城寺道流",
+   "大河タケル",
+   "牙崎漣"
+  ],
+  "units": [
+   "THE 虎牙道"
   ]
  },
  {
@@ -5695,6 +5832,20 @@
   "units": [
    "Beit",
    "神速一魂"
+  ]
+ },
+ {
+  "id": 14243,
+  "title": "One Round World",
+  "kana": "わんらうんどわーるど",
+  "url": "https://fujiwarahaji.me/music/sidem/14243",
+  "singers": [
+   "信玄誠司",
+   "握野英雄",
+   "木村龍"
+  ],
+  "units": [
+   "FRAME"
   ]
  },
  {
