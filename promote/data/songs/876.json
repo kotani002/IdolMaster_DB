@@ -33,12 +33,36 @@
   ]
  },
  {
+  "id": 14563,
+  "title": "圧倒的 ONE ONE",
+  "kana": "あっとうてきわんわん",
+  "url": "https://fujiwarahaji.me/music/876/14563",
+  "singers": [
+   "レトラ"
+  ],
+  "units": [
+   "vα-liv"
+  ]
+ },
+ {
   "id": 9429,
   "title": "ALIVE",
   "kana": "あらいぶ",
   "url": "https://fujiwarahaji.me/music/876/9429",
   "singers": [
    "日高愛"
+  ]
+ },
+ {
+  "id": 14560,
+  "title": "it's逸脱dance",
+  "kana": "いっついつだつだんす",
+  "url": "https://fujiwarahaji.me/music/876/14560",
+  "singers": [
+   "上水流宇宙"
+  ],
+  "units": [
+   "vα-liv"
   ]
  },
  {
@@ -129,6 +153,18 @@
   ]
  },
  {
+  "id": 14561,
+  "title": "Cosmoshot",
+  "kana": "こすもしょっと",
+  "url": "https://fujiwarahaji.me/music/876/14561",
+  "singers": [
+   "上水流宇宙"
+  ],
+  "units": [
+   "vα-liv"
+  ]
+ },
+ {
   "id": 10512,
   "title": "SHOOTING STAR",
   "kana": "しゅーてぃんぐすたー",
@@ -197,6 +233,18 @@
   ]
  },
  {
+  "id": 14559,
+  "title": "だいすきってうたってる",
+  "kana": "だいすきってうたってる",
+  "url": "https://fujiwarahaji.me/music/876/14559",
+  "singers": [
+   "灯里愛夏"
+  ],
+  "units": [
+   "vα-liv"
+  ]
+ },
+ {
   "id": 10511,
   "title": "DYE BAD DAY",
   "kana": "だいばっどでい",
@@ -245,6 +293,21 @@
   ]
  },
  {
+  "id": 14557,
+  "title": "流れついて至る根源",
+  "kana": "ながれついていたるこんげん",
+  "url": "https://fujiwarahaji.me/music/876/14557",
+  "singers": [
+   "レトラ",
+   "上水流宇宙",
+   "灯里愛夏"
+  ],
+  "units": [
+   "全体曲",
+   "vα-liv"
+  ]
+ },
+ {
   "id": 11539,
   "title": "No.8",
   "kana": "なんばーえいと",
@@ -260,6 +323,18 @@
   "url": "https://fujiwarahaji.me/music/876/10507",
   "singers": [
    "灯里愛夏"
+  ]
+ },
+ {
+  "id": 14562,
+  "title": "狼煙",
+  "kana": "のろし",
+  "url": "https://fujiwarahaji.me/music/876/14562",
+  "singers": [
+   "レトラ"
+  ],
+  "units": [
+   "vα-liv"
   ]
  },
  {
@@ -399,6 +474,18 @@
   ],
   "units": [
    "全体曲",
+   "vα-liv"
+  ]
+ },
+ {
+  "id": 14558,
+  "title": "Light Up My Ambition!",
+  "kana": "らいとあっぷまいあんびしょん",
+  "url": "https://fujiwarahaji.me/music/876/14558",
+  "singers": [
+   "灯里愛夏"
+  ],
+  "units": [
    "vα-liv"
   ]
  },
